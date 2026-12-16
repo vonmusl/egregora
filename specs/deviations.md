@@ -34,12 +34,12 @@
 | `001-links` | FR-014 | Typed errors of starting, dialing, opening, hello, sending and receiving | egregor has no code yet | New feature 001-links-and-views; closes on its branch |
 | `002-views` | FR-001 | Joining through contacts, by random walks | egregor has no code yet | New feature 001-links-and-views; closes on its branch |
 | `002-views` | FR-002 | The active view, bounded and mutual | egregor has no code yet | New feature 001-links-and-views; closes on its branch |
-| `002-views` | FR-003 | The reserve, bounded, fed by joins, shuffles and contacts | egregor has no code yet | New feature 001-links-and-views; closes on its branch |
-| `002-views` | FR-004 | A failed neighbour replaced from the reserve, by priority | egregor has no code yet | New feature 001-links-and-views; closes on its branch |
+| `002-views` | FR-003 | The reserve, bounded, fed by events alone: joins, ended links, contacts | egregor has no code yet | New feature 001-links-and-views; closes on its branch |
+| `002-views` | FR-004 | A failed neighbour replaced from the reserve, by priority, high only once | egregor has no code yet | New feature 001-links-and-views; closes on its branch |
 | `002-views` | FR-005 | The back-off before dialing again | egregor has no code yet | New feature 001-links-and-views; closes on its branch |
-| `002-views` | FR-006 | Shuffles at a jittered interval, the only periodic message | egregor has no code yet | New feature 001-links-and-views; closes on its branch |
+| `002-views` | FR-006 | The reserve dialed while the active view has room; no periodic message | egregor has no code yet | New feature 001-links-and-views; closes on its branch |
 | `002-views` | FR-007 | Goodbye on leaving | egregor has no code yet | New feature 001-links-and-views; closes on its branch |
 | `002-views` | FR-008 | Named members are hints until proven | egregor has no code yet | New feature 001-links-and-views; closes on its branch |
 | `002-views` | FR-009 | The views as a subscription | egregor has no code yet | New feature 001-links-and-views; closes on its branch |
-| `002-views` | FR-010 | Bounds of views and exchanges; configuration validated whole | egregor has no code yet | New feature 001-links-and-views; closes on its branch |
-| `002-views` | FR-011 | Typed errors of joining, taking, dropping, asking, shuffling and leaving | egregor has no code yet | New feature 001-links-and-views; closes on its branch |
+| `002-views` | FR-010 | Bounds of views and joins; configuration validated whole | egregor has no code yet | New feature 001-links-and-views; closes on its branch |
+| `002-views` | FR-011 | Typed errors of joining, taking, dropping, asking, dialing and leaving | egregor has no code yet | New feature 001-links-and-views; closes on its branch |

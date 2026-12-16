@@ -206,7 +206,7 @@ see each link close, naming the cause, and the other links unaffected.
   - **Standard**: —
   - **Code**: —
   - **Test**: —
-- **FR-008** `[pending]` — The system MUST send, as the first message each way on every link, a hello that names the group's 32-byte identifier and the protocol versions the member speaks; use the highest version both speak; and close a link whose hello names another group, shares no version, or does not arrive within the hello's deadline, naming the cause.
+- **FR-008** `[pending]` — The system MUST send, as the first message each way on every link, a hello that names the group's 32-byte identifier and the protocol versions the member speaks; use the highest version both speak; and close a link whose hello names another group, shares no version, or does not arrive within the hello's deadline — the one timer of this domain, for a peer that never speaks gives no event —, naming the cause.
   - **Standard**: —
   - **Code**: —
   - **Test**: —

@@ -8,13 +8,16 @@ Every member keeps links with a small **active view** of neighbours, chosen by e
 larger **reserve** of members it knows how to reach, from which it replaces a neighbour that fails
 ([LIT-HYPARVIEW]). A member joins a group through members the application names; its arrival travels
 the group by random walks, so it gains neighbours and a place in reserves across the group, not only
-around the member it joined through. Reserves are refreshed by **shuffles**, the one periodic exchange
-of this domain. What later steps carry to every member, and the watch over who is alive, run over the
+around the member it joined through. The views change **only on events** — a join that reaches the
+member, a link that opens or ends, a contact the application names —, and no periodic message
+refreshes them: HyParView's shuffles have no place here. HyParView shuffles because no member knows
+the whole group; in a later step the watch knows every member and which are alive, and feeds the
+reserve while a neighbour is missing. What later steps carry to every member, and the watch over who is alive, run over the
 active view.
 
 **In scope**: joining through the contacts the application names; the active view, its size and its
 symmetry; the reserve, its size and what feeds it; replacing a neighbour that fails; dialing again
-after a failure; shuffles; leaving; making room; the views offered as a subscription; the bounds of
+after a failure; dialing the reserve while the active view has room; leaving; making room; the views offered as a subscription; the bounds of
 what views exchange; the errors.
 
 **Out of scope**: links, the hello and the contract (`specs/001-links`); finding contacts by a beacon
@@ -25,8 +28,8 @@ path, which later domains specify.
 
 | ID | What it governs in this domain |
 |---|---|
-| `LIT-HYPARVIEW` | The active view and the reserve, joining by random walks, neighbour requests and shuffles |
-| `LIT-IROH-GOSSIP` | A precedent for the views' defaults over QUIC links |
+| `LIT-HYPARVIEW` | The active view and the reserve, joining by random walks, neighbour requests by priority |
+| `LIT-IROH-GOSSIP` | A precedent: HyParView over QUIC links, with the periodic shuffles egregor does without |
 | `NIST-800-53` | Bounds on what a peer can make a member do, error handling |
 
 ## User Scenarios & Testing *(mandatory)*
@@ -150,7 +153,7 @@ The application watches its member's neighbours and reserve, to show them to a p
 - A member never takes itself, nor one of its neighbours, into its reserve.
 - A join that reaches a member already holding the joiner as a neighbour stops there.
 - Contacts the application gives that include the member itself: that contact is skipped.
-- A peer that asks for neighbours or shuffles faster than a link's rate has its messages dropped
+- A peer that asks for neighbours faster than a link's rate has its messages dropped
   (`specs/001-links`, FR-010).
 
 ## Requirements *(mandatory)*
@@ -165,11 +168,11 @@ The application watches its member's neighbours and reserve, to show them to a p
   - **Standard**: [LIT-HYPARVIEW] (clause not verified)
   - **Code**: —
   - **Test**: —
-- **FR-003** `[pending]` — The system MUST hold at most the reserve's size of members, each a key and an address, fed by joins, shuffles, neighbours that made room and the contacts the application gives; never hold the member itself or a neighbour there; drop one at random to take another into a full reserve; and drop an entry whose dial proves another key.
+- **FR-003** `[pending]` — The system MUST hold at most the reserve's size of members, each a key and an address, fed by events alone — joins that reach it, links that end (a neighbour lost, a peer that refused, a neighbour that made room) and the contacts the application gives —; never hold the member itself or a neighbour there; drop one at random to take another into a full reserve; and drop an entry whose dial proves another key.
   - **Standard**: [LIT-HYPARVIEW] (clause not verified)
   - **Code**: —
   - **Test**: —
-- **FR-004** `[pending]` — The system MUST, when a neighbour's link closes without a goodbye, ask members of its reserve chosen at random to become neighbours, one at a time, until one accepts or none is left; asking with high priority when its active view is empty and with low priority otherwise; and accept a high-priority request always, and a low-priority one only when its active view has room.
+- **FR-004** `[pending]` — The system MUST, when a neighbour's link closes without a goodbye, ask members of its reserve chosen at random to become neighbours, one at a time, until one accepts or none is left; asking with high priority only when its active view is empty and no other request of its own awaits an answer, and with low priority otherwise; and accept a high-priority request always, and a low-priority one only when its active view has room.
   - **Standard**: [LIT-HYPARVIEW] (clause not verified)
   - **Code**: —
   - **Test**: —
@@ -177,7 +180,7 @@ The application watches its member's neighbours and reserve, to show them to a p
   - **Standard**: [NIST-800-53] SC-5 (clause not verified)
   - **Code**: —
   - **Test**: —
-- **FR-006** `[pending]` — The system MUST, at every shuffle interval, drawn with the jitter of the table *Limits*, send to a neighbour chosen at random a shuffle holding its own key and address and members of its active view and reserve, at most the shuffle's size, passed on as a random walk of the active walk's length; have the member where it ends answer with as many members of its reserve; and have both take what they received into their reserves, dropping first the entries they sent; this being the domain's only periodic message.
+- **FR-006** `[pending]` — The system MUST, while its active view has room, dial a member of its reserve chosen at random among those whose wait has passed (FR-005) and that no dial or link already reaches, asking it to become a neighbour (FR-004); dial no one while the active view is full; and send no periodic message, the views changing only on the events of FR-001 to FR-005 and FR-007 (maintainer, 2026-12-16).
   - **Standard**: [LIT-HYPARVIEW] (clause not verified)
   - **Code**: —
   - **Test**: —
@@ -185,7 +188,7 @@ The application watches its member's neighbours and reserve, to show them to a p
   - **Standard**: [LIT-HYPARVIEW] (clause not verified)
   - **Code**: —
   - **Test**: —
-- **FR-008** `[pending]` — The system MUST treat every member a join, a shuffle or a contact names as a hint: dial it only through the adapter, take it as a neighbour only once the network layer proved its key and its hello agreed, and keep no link open to a member that is neither a neighbour nor in the middle of a step of this domain.
+- **FR-008** `[pending]` — The system MUST treat every member a join or a contact names as a hint: dial it only through the adapter, take it as a neighbour only once the network layer proved its key and its hello agreed, and keep no link open to a member that is neither a neighbour nor in the middle of a step of this domain.
   - **Standard**: [LIT-HYPARVIEW] (clause not verified)
   - **Code**: —
   - **Test**: —
@@ -193,11 +196,11 @@ The application watches its member's neighbours and reserve, to show them to a p
   - **Standard**: —
   - **Code**: —
   - **Test**: —
-- **FR-010** `[pending]` — The system MUST bound every view and every exchange by the table *Limits*, the configuration setting the sizes and the interval within their ranges, validated whole; and refuse a shuffle or a join that names more members, or walks longer, than the table allows.
+- **FR-010** `[pending]` — The system MUST bound every view and every exchange by the table *Limits*, the configuration setting the sizes within their ranges, validated whole; and refuse a join that walks longer than the table allows.
   - **Standard**: [NIST-800-53] SC-5 · [NIST-800-53] SI-10 (clause not verified)
   - **Code**: —
   - **Test**: —
-- **FR-011** `[pending]` — The system MUST report every failure of this domain as a typed error of its module that says the operation — join, take, drop, ask, shuffle, leave —, the member's key and address where they are known, the cause, and the limit involved.
+- **FR-011** `[pending]` — The system MUST report every failure of this domain as a typed error of its module that says the operation — join, take, drop, ask, dial, leave —, the member's key and address where they are known, the cause, and the limit involved.
   - **Standard**: [NIST-800-53] SI-11 (clause not verified)
   - **Code**: —
   - **Test**: —
@@ -206,12 +209,10 @@ The application watches its member's neighbours and reserve, to show them to a p
 
 | Limit | Value |
 |---|---|
-| Active view | 5 members by default, configurable from 2 to 16 |
-| Reserve | 30 members by default, configurable from 4 to 256 |
+| Active view | 8 members by default, configurable from 2 to 16 |
+| Reserve | 32 members by default, configurable from 4 to 256 |
 | The active walk's length | 6 hops |
 | The reserve walk's length | 3 hops |
-| Members in one shuffle | 8 |
-| Shuffle interval | 60 s by default, configurable from 10 s to 600 s, each drawn within ±25% |
 | Back-off before dialing a member again | 1 s, doubling up to 60 s; dropped from the reserve after 5 failures in a row |
 | Contacts the application gives | 64 |
 
@@ -223,7 +224,6 @@ The application watches its member's neighbours and reserve, to show them to a p
 - **Contact**: a member the application names, to join through.
 - **Join**: a member's arrival, travelling the group by a random walk.
 - **Neighbour request**: a member's ask to become a neighbour, high or low in priority.
-- **Shuffle**: the exchange that refreshes two reserves.
 - **Goodbye**: a member's word that it leaves.
 
 ## Success Criteria *(mandatory)*
@@ -242,9 +242,10 @@ The application watches its member's neighbours and reserve, to show them to a p
 
 ## Assumptions
 
-- Every member in a view was admitted by the network layer; a member that answers shuffles with
-  members of its choosing can bias the reserves of those it reaches, and admission is what bounds who
-  can.
+- Every member in a view was admitted by the network layer; a member that passes joins on as it
+  chooses can bias the reserves of those it reaches, and admission is what bounds who can.
+- Until the watch of a later step feeds the reserve, a member's reserve holds what joins and ended
+  links left in it; a member that comes back after a long absence finds members through its contacts.
 - Random choices draw from the host's randomness, and in the simulation from the seed.
 - The application gives at least one contact that is a member, until the beacon and seed addresses
   of a later step find members for it.

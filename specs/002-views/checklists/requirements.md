@@ -33,7 +33,7 @@
 The constitution lets a specification name technology only where the name is the rule. This list is
 meant to shrink.
 
-- The limits (the table *Limits*): the sizes, walks and intervals every member of a group applies alike
+- The limits (the table *Limits*): the sizes and walks every member of a group applies alike
 
 ## Notes
 
