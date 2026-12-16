@@ -1,8 +1,8 @@
-# egregor Constitution
+# egregora Constitution
 
-egregor is built from the top down, and every layer answers to the one above it. The **philosophy** is
-the root: what egregor believes. The **goals** follow from it: what egregor sets out to do. The **core
-principles** follow from both: the constraints egregor imposes on itself to reach its goals without
+egregora is built from the top down, and every layer answers to the one above it. The **philosophy** is
+the root: what egregora believes. The **goals** follow from it: what egregora sets out to do. The **core
+principles** follow from both: the constraints egregora imposes on itself to reach its goals without
 betraying its beliefs. The specifications under `specs/` follow from the principles, and the code from
 the specifications. Every goal names the tenets that motivate it, and every principle the tenets and
 goals it serves; a principle that serves none has no place here. Every specification, every plan and
@@ -10,12 +10,12 @@ every line of code is checked against what is written here; where a document in 
 comment or a local rule says something else, this constitution prevails.
 
 Standards and references are cited by their identifier in [`specs/standards.md`](../../specs/standards.md).
-The name and the words egregor uses are explained in [`docs/terminology.md`](../../docs/terminology.md).
+The name and the words egregora uses are explained in [`docs/terminology.md`](../../docs/terminology.md).
 
 ## Philosophy
 
-What egregor believes. The README tells it in prose; these are its tenets. They are lynx's, carried to
-the network a group of machines makes among themselves ([LIT-LYNX]).
+What egregora believes. The README tells it in prose; these are its tenets. They are cygnus's, carried to
+the network a group of machines makes among themselves ([LIT-CYGNUS]).
 
 - **T1 — The group lives on its members' machines.** The network that ties a group of machines
   together is made of their own links, and of nothing parked on someone else's computer — the cloud in
@@ -41,7 +41,7 @@ the network a group of machines makes among themselves ([LIT-LYNX]).
 
 ## Goals
 
-What egregor sets out to do, each because of the tenets it names.
+What egregora sets out to do, each because of the tenets it names.
 
 - **G1 — Said once, heard by every member.** A message a member publishes once reaches every member
   the group can reach, its body crossing each link once, and what a member missed reaches it when its
@@ -54,9 +54,9 @@ What egregor sets out to do, each because of the tenets it names.
 - **G4 — The group stays awake.** It knows within seconds who is alive, tells a broken path from a
   dead member, and lets a member wrongly suspected answer for itself. *From T5, T6.*
 - **G5 — Any network, any machine.** Any network layer that authenticates and encrypts its links
-  carries egregor — lynx by default —, on a server or on a small board. *From T4, T6, T7.*
+  carries egregora — cygnus by default —, on a server or on a small board. *From T4, T6, T7.*
 - **G6 — A foundation, not a product.** A library of mechanisms with pluggable policies, free
-  software, on which others build: merkv replicates over it, lynx admits into it. *From T4, T7.*
+  software, on which others build: merkv replicates over it, cygnus admits into it. *From T4, T7.*
 - **G7 — Secure, private and honest by default.** Nothing an outsider can read, not even while
   members find each other; every message checked; every limit written down. *From T8.*
 
@@ -79,25 +79,25 @@ Each tenet, the goals it motivates, and the principles that carry it into the sp
 
 ### I. The Overlay, Only
 
-egregor **builds and keeps the overlay** a group of machines makes over the links its network layer
+egregora **builds and keeps the overlay** a group of machines makes over the links its network layer
 gives it: it finds members, chooses neighbours, carries messages to every member once, watches who is
 alive and offers what it hears to the application. It does nothing else.
 
-- **egregor routes nothing.** Finding the path to an address — direct, relayed, through a hole punched
-  in a NAT — is the network layer's; egregor chooses only which neighbours a message goes to.
-- **egregor stores nothing.** It keeps in memory what its bounds allow, and persists nothing: the one
+- **egregora routes nothing.** Finding the path to an address — direct, relayed, through a hole punched
+  in a NAT — is the network layer's; egregora chooses only which neighbours a message goes to.
+- **egregora stores nothing.** It keeps in memory what its bounds allow, and persists nothing: the one
   number that must survive a restart — the member's incarnation — is handed to it by the application,
   which keeps it. Replicated state is merkv's ([LIT-MERKV]), or the application's.
-- **egregor makes no key.** It signs through a signer the application provides, and encrypts the
-  beacon with the key the owner gives; no key is born inside egregor.
+- **egregora makes no key.** It signs through a signer the application provides, and encrypts the
+  beacon with the key the owner gives; no key is born inside egregora.
 - **The core does no input or output.** It takes link events, messages and the time in, and gives
   messages, dial requests and timers out; the adapters do the work of the outside world — the network
   layer's links, the multicast socket of the beacon. Whether the core can run without the standard
   library is decided by its own assessment, and is not promised here.
 - **Mechanisms in the library, policies plugged in.** The network layer, the judge of members, the
-  ways of discovery and the signer are interfaces the application implements, or defaults egregor
+  ways of discovery and the signer are interfaces the application implements, or defaults egregora
   ships.
-- **Configuration is typed.** egregor defines its configuration as structures and receives them
+- **Configuration is typed.** egregora defines its configuration as structures and receives them
   filled in; it reads no file and no environment of its own.
 
 **Why:** an overlay that also routes, stores and keeps keys grows three more attack surfaces and forces
@@ -106,7 +106,7 @@ its state.
 
 **From the philosophy** — T1, T3, T4, T7; G5, G6: a library that keeps no key and stores nothing
 leaves both with the owner, on the owner's machines (T1, T3); mechanisms in the library and policies
-with the application keep egregor a foundation anyone may build on, change or leave (T4, G6); and a
+with the application keep egregora a foundation anyone may build on, change or leave (T4, G6); and a
 core with no input or output runs wherever its adapters do (T7, G5).
 
 ### II. Fail Closed
@@ -125,32 +125,32 @@ message, and honesty means an error says so instead of being covered by a guess.
 
 ### III. Any Network Layer, One Contract
 
-egregor runs over **any network layer that keeps one contract** — and over none that does not. Every
-network layer is reached through an adapter; the core never names one. lynx ([LIT-LYNX]) is the
-default, and its adapter is the first egregor ships; a simulated network, in memory, is the second, and
-every protocol of egregor is proven on it.
+egregora runs over **any network layer that keeps one contract** — and over none that does not. Every
+network layer is reached through an adapter; the core never names one. cygnus ([LIT-CYGNUS]) is the
+default, and its adapter is the first egregora ships; a simulated network, in memory, is the second, and
+every protocol of egregora is proven on it.
 
 - **What a link must give, or it is refused:** mutual authentication that names the peer by its
   Ed25519 public key; confidentiality and integrity of everything it carries; reliable, ordered
   delivery of whole messages, both ways; events when it opens and when it closes, with the reason; and
   dialing an address the adapter understands.
-- **What a link may give, and what egregor does without it:** independent streams with their own
-  priorities ([RFC-9000]) — without them, egregor orders its delivery classes over one stream itself;
-  a smoothed round-trip time ([RFC-9002]) — without it, egregor measures one from its own messages; the
+- **What a link may give, and what egregora does without it:** independent streams with their own
+  priorities ([RFC-9000]) — without them, egregora orders its delivery classes over one stream itself;
+  a smoothed round-trip time ([RFC-9002]) — without it, egregora measures one from its own messages; the
   class of the path, local, direct or relayed — without it, every path costs the same; and the state
-  of the machine's network interfaces — without it, egregor does not freeze its watch when the cable
+  of the machine's network interfaces — without it, egregora does not freeze its watch when the cable
   is out, and says so.
-- **Addresses are opaque.** An address is bytes the adapter wrote and only the adapter reads; egregor
+- **Addresses are opaque.** An address is bytes the adapter wrote and only the adapter reads; egregora
   stores and passes them along, and never parses them.
 - **Who may join is the network layer's first.** The link is admitted or refused by the network layer
-  — by lynx's chains, by default —, and egregor never opens a link around it.
+  — by cygnus's chains, by default —, and egregora never opens a link around it.
 
 **Why:** a group of machines may meet over a VPN, a local network, a radio or a serial line. An overlay
 written for one transport is rewritten for the next; one written against a contract is adapted
 ([LIT-MEMBERLIST], [LIT-LIBP2P]). The contract is also the floor of its security: a link that cannot
 say who is on the other end, or cannot keep a secret, never carries the group.
 
-**From the philosophy** — T4, T6, T7; G5, G6: the owner chooses the network, not egregor (T4); small
+**From the philosophy** — T4, T6, T7; G5, G6: the owner chooses the network, not egregora (T4); small
 machines meet over whatever link they have (T6, G5); and one contract between layers keeps each layer
 simple and replaceable (T7, G6).
 
@@ -162,9 +162,9 @@ signature and **judges the author** — is this key a member of the group? — *
 message, and before it passes it on**.
 
 - **Checked before relayed, always.** No message reaches a neighbour's queue before its author is
-  judged and its signature checked; egregor never relays first and checks later.
+  judged and its signature checked; egregora never relays first and checks later.
 - **The judge is pluggable.** Whether a key belongs to the group is a question the application
-  answers through an interface — with lynx, by the same chains that admit its links —, and egregor asks
+  answers through an interface — with cygnus, by the same chains that admit its links —, and egregora asks
   it of every author, not only of the neighbour that delivered the message.
 - **What a member says of itself, only it says.** A member's record, its goodbye and the answer to a
   suspicion against it carry its own signature; a neighbour can carry them, never forge them.
@@ -206,7 +206,7 @@ hears (T5), and a body that crosses each link once spends the least of the links
 
 ### VI. The Group Stays Awake
 
-egregor **watches who is alive** — the meaning of its name — and tells a path that failed from a
+egregora **watches who is alive** — the meaning of its name — and tells a path that failed from a
 member that died ([LIT-SWIM]).
 
 - **Neighbours watch each other.** Every link carries a heartbeat, its rhythm drawn with a little
@@ -234,7 +234,7 @@ the slow, unsteady links of small machines a suspicion must be answerable before
 
 Members **find each other without anyone's server**: on a local network by a beacon, elsewhere by the
 addresses the owner gives and the members already known. Each way of finding is a discovery the
-application plugs in, and egregor ships three: the beacon, seed addresses, and dialing the members the
+application plugs in, and egregora ships three: the beacon, seed addresses, and dialing the members the
 group already knows.
 
 - **The beacon is minimal.** It says only how to open a link to whoever sent it; whoever hears it and
@@ -262,7 +262,7 @@ members are found (T3, T7); and a sealed beacon lets no outsider read the room (
 
 ### VIII. Commands Before Cargo
 
-Everything egregor carries has a **delivery class**, and the class decides how it waits.
+Everything egregora carries has a **delivery class**, and the class decides how it waits.
 
 - **Four classes:** commands, which go first and are never dropped; the latest value of something,
   which replaces an older one still waiting; events, delivered in order and never dropped; and
@@ -270,7 +270,7 @@ Everything egregor carries has a **delivery class**, and the class decides how i
 - **One queue per neighbour and class**, each with a bound in messages and in bytes. A full queue of a
   class that promises delivery makes the sender wait; only a superseded latest value is ever dropped.
 - **Over a link with independent streams**, each class has its own, with its own priority; over a
-  link with one stream, egregor orders them itself.
+  link with one stream, egregora orders them itself.
 
 **Why:** on a slow link, a command stuck behind a large payload arrives too late to matter; and a queue
 with no bound is a memory leak with a network attached.
@@ -294,8 +294,8 @@ where its limits are (T8, G7).
 
 ### X. Sovereign and Private by Default
 
-**Nothing unwritten connects.** egregor talks only to the members its network layer admits and its
-discoveries find; no default names a third party's server, relay or entry node, and egregor sends no
+**Nothing unwritten connects.** egregora talks only to the members its network layer admits and its
+discoveries find; no default names a third party's server, relay or entry node, and egregora sends no
 telemetry.
 
 - **A group reaches only its own members.** No message of a group is sent to anyone outside it.
@@ -303,7 +303,7 @@ telemetry.
   and the beacon — the one message that travels outside it — is encrypted under the group's key.
   What remains visible — that a host sends to a multicast group, the sizes and times of its packets —
   is written down in the specifications.
-- **egregor carries; it does not keep.** What a member hears is offered to the application and kept
+- **egregora carries; it does not keep.** What a member hears is offered to the application and kept
   only as long as the bounds of repair require.
 
 **Why:** an overlay that phones home, or that trusts a stranger's server to find its members, has
@@ -311,16 +311,16 @@ handed its owner's group to someone else; one whose discovery is readable announ
 every listener on the network.
 
 **From the philosophy** — T1, T2, T3, T8; G2, G3, G7: the group stays among the owner's machines (T1,
-T3), with no third party in the path (T2, G2), only members heard (G3), and what egregor does not
+T3), with no third party in the path (T2, G2), only members heard (G3), and what egregora does not
 protect said (T8, G7).
 
 ### XI. Audited Cryptography, Ed25519 Only
 
-egregor's own cryptography is **Ed25519, and only Ed25519, for every signature** ([DJB-ED25519],
+egregora's own cryptography is **Ed25519, and only Ed25519, for every signature** ([DJB-ED25519],
 [RFC-8032]) — no configuration chooses another — and, for the beacon alone, an authenticated cipher
 from a closed list: **ChaCha20-Poly1305** ([RFC-8439]), the default, or **AES-256-GCM**
 ([NIST-800-38D]), which the owner may choose. Bernstein's primitives win where the choice is free
-([LIT-DUAL-EC], [LIT-SAFECURVES]). The implementation is aws-lc-rs ([LIT-AWS-LC]), the backend lynx
+([LIT-DUAL-EC], [LIT-SAFECURVES]). The implementation is aws-lc-rs ([LIT-AWS-LC]), the backend cygnus
 uses; another enters only by the maintainer's decision, written as an Accepted Deviation of the
 specification that uses it. A nonce never repeats under a key. A signer the application plugs in is
 its own, and still signs with Ed25519.
@@ -334,13 +334,13 @@ their weak points written down.
 ### XII. An Opaque Library, a Typed Protocol
 
 - **Every third-party crate whose use is complex** — the network layer, the cryptography, the
-  encoding — is wrapped inside one module of egregor, and no public signature exposes it: replacing it
+  encoding — is wrapped inside one module of egregora, and no public signature exposes it: replacing it
   is a change inside that module alone.
-- **Every message is a value of a type egregor declares**, with its version; no message is assembled
+- **Every message is a value of a type egregora declares**, with its version; no message is assembled
   by hand, and every encoding a signature covers is canonical: one value, one byte string
   ([RFC-8949] §4.2).
 
-**Why:** the machinery behind an overlay changes; whoever builds on egregor should not have to change
+**Why:** the machinery behind an overlay changes; whoever builds on egregora should not have to change
 with it. One typed protocol in one place keeps two members from disagreeing on what a byte means.
 
 **From the philosophy** — T4, T7; G5, G6: a foundation others build on must not shift under them (T4,
@@ -348,7 +348,7 @@ G6), and an adapter replaced without anyone noticing keeps the network layer plu
 
 ### XIII. Explicit Errors
 
-Every error of egregor is a variant of its module's error type, and says **what operation failed, on
+Every error of egregora is a variant of its module's error type, and says **what operation failed, on
 what, why, and the limit or value involved** — the cause always travels with it, as its source. An
 error reaches only the application or a member of the group, never anyone else ([NIST-800-53] SI-11).
 
@@ -359,12 +359,12 @@ the limit of 65 536 from origin 4f2a…, incarnation 7, sequence 1 044" costs no
 
 ### XIV. Distrust of Packages
 
-egregor is its own code on established open-source dependencies. **Every package from a package
+egregora is its own code on established open-source dependencies. **Every package from a package
 manager is received with distrust** ([NIST-800-218] PW.4.1): the list of direct dependencies is closed,
 the number of locked packages has a ceiling, and lowering that number is a security goal. **Three
 reasons admit a dependency, and only these: performance, reliability and simplicity** — a significant
 gain, justified in writing, over what our own code would do. The same yardstick decides what leaves. No
-dependency comes from a git URL or a registry other than crates.io; every network adapter egregor
+dependency comes from a git URL or a registry other than crates.io; every network adapter egregora
 ships sits behind a feature an application can turn off.
 
 **Why:** hundreds of third-party packages cannot be audited by anyone, and a small board pays for each
@@ -375,7 +375,7 @@ one in flash and memory.
 
 ### XV. The Standards Are Complied With
 
-egregor is anchored in standards and literature and complies with them. Each clause that governs a
+egregora is anchored in standards and literature and complies with them. Each clause that governs a
 domain is checked against the code: it complies, and the requirement says `[implemented]` with its
 **Standard** line; it departs, and the code is corrected or the requirement stays `[pending]`. A
 departure is never accepted by whoever writes the specification or the code: it goes to the maintainer
@@ -389,9 +389,9 @@ mistakes it records.
 
 ### XVI. Event-Driven, Publish and Subscribe First
 
-egregor is designed **event-driven**, with a preference for **publish and subscribe**. A change — a
+egregora is designed **event-driven**, with a preference for **publish and subscribe**. A change — a
 message heard, a member that arrived, was suspected, died or came back, a neighbour gained or lost — is
-published when it happens, and every state egregor keeps is offered as a subscription that delivers the
+published when it happens, and every state egregora keeps is offered as a subscription that delivers the
 whole state first and then each change. A timer stays only where no event exists — a heartbeat, the
 beacon's Trickle, the repair's safety timer, a redial's wait — and never to ask periodically what an
 event would say.
@@ -406,11 +406,11 @@ They admit no exception, and every plan is checked against each one.
 
 1. **Ed25519 is the only signature algorithm** (Principle XI). No configuration, feature or plugged-in
    signer chooses another.
-2. **Only the primitives of Principle XI in egregor's own code.** Any other is an exception accepted by
+2. **Only the primitives of Principle XI in egregora's own code.** Any other is an exception accepted by
    the maintainer and written in *Accepted Deviations*.
 3. **No cryptographic implementation without a public audit enters without the maintainer's
    decision**, and none is replaced without asking.
-4. **egregor makes no key, persists nothing, and its core opens nothing** (Principle I).
+4. **egregora makes no key, persists nothing, and its core opens nothing** (Principle I).
 5. **Nothing unchecked is relayed or delivered** (Principle IV): no message reaches a neighbour's queue
    or the application before its author is judged and its signature checked.
 6. **A link that does not keep the contract is refused** (Principle III).
@@ -437,7 +437,7 @@ They admit no exception, and every plan is checked against each one.
     to a later branch; only the maintainer says one waits.
 18. **A branch is cut from `master`, and only the maintainer merges**, with a merge commit. Nothing is
     pushed directly to `master`, and no branch is deleted.
-19. **A standard's text never enters the repository.** It is read from `EGREGOR_STANDARDS_DIR`. Only a
+19. **A standard's text never enters the repository.** It is read from `EGREGORA_STANDARDS_DIR`. Only a
     reference in `specs/standards.md` is cited, and a clause not checked against the full text carries
     the mark `(clause not verified)`.
 20. **The specification is alive and has no past.** Each domain's specification says what the system
@@ -454,7 +454,7 @@ They admit no exception, and every plan is checked against each one.
     nothing that belongs to one agent, nor what Spec Kit generates for it. No tracked file, commit or
     PR description carries an agent's advertisement line; an agent ends its commits with its own
     `Co-Authored-By:` trailer, and nothing more.
-25. **No container image holds a downloaded dependency or build output.** egregor has **one build
+25. **No container image holds a downloaded dependency or build output.** egregora has **one build
     image** (`image/Containerfile`), with a pinned Rust; builds run in a container of it, with the
     downloads and the build output mounted from a folder of the repository that git ignores — never a
     named volume. Every image pulled from a registry names its registry and a version.
@@ -467,12 +467,12 @@ They admit no exception, and every plan is checked against each one.
 
 ### Only through specification, and only through Spec Kit
 
-egregor is developed **only** through Spec-Driven Development (SDD), with
+egregora is developed **only** through Spec-Driven Development (SDD), with
 [Spec Kit](https://github.com/github/spec-kit) (Rule 23). It is the most recommended path and the one
 that gives the best results: what is asked for is written before it is built, what was built is
 checked against what was asked, and nothing the system does is left unwritten.
 
-- **It is said, every time.** Every agent given a request for work says, before starting, that egregor
+- **It is said, every time.** Every agent given a request for work says, before starting, that egregora
   is developed only through SDD with Spec Kit, and which of the paths below the request takes.
 - **A request that goes around it gets a warning before anything else.** Code before the
   specification, a feature with no requirement, a change of behaviour that leaves the specification
@@ -494,7 +494,7 @@ changes behaviour changes the specification in the same change.
 
 ### Version 1, in steps
 
-Version 1 is egregor whole: every principle above, specified, implemented and tested. It arrives in
+Version 1 is egregora whole: every principle above, specified, implemented and tested. It arrives in
 steps — 0.1, 0.2, 0.3 and on —, each a set of domains specified and closed before the next begins, in
 the order the README lists; a step never ships a domain half-built.
 
@@ -556,7 +556,7 @@ outside them.
 
 ## Governance
 
-This constitution prevails over any other practice of egregor. Only the maintainer amends it, and an
+This constitution prevails over any other practice of egregora. Only the maintainer amends it, and an
 amendment goes through the same review path as code.
 
 **Everything derives from the philosophy.** No principle enters this constitution without its
@@ -575,4 +575,4 @@ violation passes only when justified in *Complexity Tracking* and accepted by th
 day-to-day working rules — commands, code conventions, the PR process — are in
 [`AGENTS.md`](../../AGENTS.md), which is subordinate to this document.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-16
+**Version**: 1.0.1 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-16

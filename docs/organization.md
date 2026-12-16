@@ -24,14 +24,14 @@
 | `specs/branch-number.sh` | The next branch number, one sequence across every branch type |
 | `specs/status.sh` | What the specification still asks for, by domain |
 | `specs/NNN-<domain>/` | One domain: `spec.md`, `checklists/`, and the plans of its features under `features/` |
-| `image/Containerfile` | The one build image: a pinned Alpine and a pinned Rust, nothing egregor builds |
+| `image/Containerfile` | The one build image: a pinned Alpine and a pinned Rust, nothing egregora builds |
 | `tests/run.sh` | Every contract, then the native suites |
 | `tests/native.sh` | The native suites, in the build image, with no network |
 | `tests/lint.sh` | ShellCheck over every script, in a pinned container |
 | `tests/contracts/` | The structural contracts, each proven on its fixtures first |
 | `tests/fixtures/` | The fixtures the contracts prove themselves on |
 | `tests/spec_format.rs` | The Rust twin of `tests/contracts/spec-format.sh`, run by the native suite once the workspace has a crate that holds it |
-| `docs/terminology.md` | Where the name comes from, why it fits, and the words egregor uses for its own parts |
+| `docs/terminology.md` | Where the name comes from, why it fits, and the words egregora uses for its own parts |
 | `docs/` | The how and the why, one document per module |
 
 ---
@@ -42,4 +42,4 @@
 
 🧾 **One document per module.** A new module gets its document in the same change, and a new folder or file gets its line in the table above.
 
-📖 **One vocabulary.** The words the specifications use for egregor's parts are defined in [terminology.md](terminology.md); a new term gets its row there in the change that first uses it, and a term is never used with two meanings.
+📖 **One vocabulary.** The words the specifications use for egregora's parts are defined in [terminology.md](terminology.md); a new term gets its row there in the change that first uses it, and a term is never used with two meanings.
