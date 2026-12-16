@@ -1,0 +1,42 @@
+# egregora — an overlay for groups of members: links on any network layer, views of neighbours.
+#
+# Every direct dependency is on the closed list of tests/contracts/cargo-deps.sh, each admitted for
+# performance, reliability or simplicity (constitution, Principle XIV), with its reason in
+# specs/001-links/features/001-links-and-views/research.md (R10). The optional ones sit behind a
+# feature each, on by default, so an application can opt out of either.
+[package]
+name = "egregora"
+description = "An overlay for groups of members over any network layer: links, views of neighbours, a simulated network"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords = ["overlay", "gossip", "membership", "p2p", "iot"]
+categories = ["network-programming"]
+
+[lints]
+workspace = true
+
+[features]
+default = ["tokio", "os-random"]
+# The driver that runs the cores over an adapter, on tokio (research R6).
+tokio = ["dep:tokio"]
+# Randomness drawn from the operating system (research R4).
+os-random = ["dep:getrandom"]
+
+[dependencies]
+# The driver (research R6): one task for the host, its timers, bounded channels. Simplicity; cygnus's
+# runtime.
+tokio = { version = "1.48", optional = true, default-features = false, features = ["rt", "sync", "time", "macros"] }
+# The operating system's randomness (research R4). Reliability; cygnus's.
+getrandom = { version = "0.4", optional = true }
+# Every module's error (Principle XIII). Simplicity; cygnus's.
+thiserror = "2"
+
+[[test]]
+name = "spec_format"
+path = "../../tests/spec_format.rs"
+
+[[test]]
+name = "groups"

@@ -74,6 +74,10 @@
 | **adapter** | The code that fits a network layer to the contract |
 | **contract** | What a link must give egregora, and what it may give: Principle III of the constitution |
 | **link** | An authenticated, encrypted, reliable connection between two members, given by the network layer |
+| **host** | One member over one adapter, in any number of groups |
+| **contact** | A member the application names for a joiner to join through |
+| **hello** | The first message on a link: the group it is for and the versions the sender speaks |
+| **walk** | A join passed from neighbour to neighbour, so that members far from the contact learn of the joiner |
 | **neighbour** | A member egregora keeps a link with, in its active view |
 | **active view** | The few neighbours a member keeps links with, chosen by each other |
 | **reserve** | The addresses a member keeps to replace a neighbour that fails |

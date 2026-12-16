@@ -1,0 +1,17 @@
+# A manifest that breaks each rule once.
+[package]
+name = "bad"
+version = "0.1.0"
+
+[dependencies]
+getrandom = { git = "https://example.org/getrandom" }
+tokio = { version = "1", registry = "other" }
+thiserror = { package = "thiserror_renamed", version = "2" }
+unknown = "1"
+rand = "0.9"
+local = { path = "../local" }
+
+[dev-dependencies]
+tokio = "1"
+
+[patch.crates-io]

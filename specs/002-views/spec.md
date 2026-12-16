@@ -151,7 +151,8 @@ The application watches its member's neighbours and reserve, to show them to a p
 - A reserve member whose address now leads to another key: the dial's proven key does not match, so
   the entry is dropped.
 - A member never takes itself, nor one of its neighbours, into its reserve.
-- A join that reaches a member already holding the joiner as a neighbour stops there.
+- A join that reaches a member already holding the joiner as a neighbour is passed on; it ends there
+  only when no hop is left.
 - Contacts the application gives that include the member itself: that contact is skipped.
 - A peer that asks for neighbours faster than a link's rate has its messages dropped
   (`specs/001-links`, FR-010).
@@ -160,50 +161,50 @@ The application watches its member's neighbours and reserve, to show them to a p
 
 ### Functional Requirements
 
-- **FR-001** `[pending]` — The system MUST join a group through the contacts the application gives — each a key and an address —, dialing them in order until one accepts; have the contact take the joiner into its active view and pass the join on as a random walk of the active walk's length, each member it reaches taking the joiner into its active view when the walk ends there or its own active view holds one member, and into its reserve when the walk is at the reserve walk's length; and, when no contact accepts, tell the application and try them again after the back-off.
+- **FR-001** `[implemented]` — The system MUST join a group through the contacts the application gives — each a key and an address —, dialing them in order until one accepts; have the contact take the joiner into its active view, answer it so, and pass the join on as random walks of the active walk's length, one fewer than its active view holds, spread over its other neighbours; have each member a walk reaches keep the joiner in its reserve when the walk is at the reserve walk's length, and pass the walk on to one of its neighbours other than the joiner, never back to it; end the walk when one hop or none is left, or at a member with no other neighbour to pass it to, that member taking the joiner into its active view — a member already holding the joiner as a neighbour passing the walk on, and ending it only when no hop is left; and, when no contact accepts, tell the application and try them again after the back-off.
   - **Standard**: [LIT-HYPARVIEW] (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-002** `[pending]` — The system MUST hold at most the active view's size of neighbours, each one a member that holds this member in its own active view; and, to take a new neighbour into a full active view, drop one at random, telling it so that it moves this member to its reserve.
+  - **Code**: `crates/egregora/src/views.rs`
+  - **Test**: `crates/egregora/src/views/tests.rs` · `crates/egregora/tests/groups.rs`
+- **FR-002** `[implemented]` — The system MUST hold at most the active view's size of neighbours, each one a member that holds this member in its own active view; and, to take a new neighbour into a full active view, drop one at random, handing it a walk at its end that names the new neighbour — so that it takes the new neighbour if it has room — and telling it so that it moves this member to its reserve.
   - **Standard**: [LIT-HYPARVIEW] (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-003** `[pending]` — The system MUST hold at most the reserve's size of members, each a key and an address, fed by events alone — joins that reach it, links that end (a neighbour lost, a peer that refused, a neighbour that made room) and the contacts the application gives —; never hold the member itself or a neighbour there; drop one at random to take another into a full reserve; and drop an entry whose dial proves another key.
+  - **Code**: `crates/egregora/src/views.rs`
+  - **Test**: `crates/egregora/src/views/tests.rs` · `crates/egregora/tests/groups.rs`
+- **FR-003** `[implemented]` — The system MUST hold at most the reserve's size of members, each a key and an address, fed by events alone — joins that reach it, links that end (a neighbour lost, a peer that refused, a neighbour that made room), the members whose low-priority requests it refused, and the contacts the application gives —; never hold the member itself or a neighbour there; drop one at random to take another into a full reserve; and drop an entry whose dial proves another key.
   - **Standard**: [LIT-HYPARVIEW] (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-004** `[pending]` — The system MUST, when a neighbour's link closes without a goodbye, ask members of its reserve chosen at random to become neighbours, one at a time, until one accepts or none is left; asking with high priority only when its active view is empty and no other request of its own awaits an answer, and with low priority otherwise; accept a high-priority request always, and a low-priority one only when its active view has room; and take a request that gets no answer within the deadline of the table *Limits* as refused, closing its link — a peer that never answers gives no event.
+  - **Code**: `crates/egregora/src/views.rs`
+  - **Test**: `crates/egregora/src/views/tests.rs`
+- **FR-004** `[implemented]` — The system MUST, when a neighbour's link closes without a goodbye, ask members of its reserve chosen at random to become neighbours — first the neighbours whose links closed without a goodbye, each of which has just lost a neighbour too —, one at a time, until one accepts or none is left; asking with high priority only when its active view is empty and no other request of its own awaits an answer, and with low priority otherwise; accept a high-priority request always, and a low-priority one only when its active view has room; and take a request that gets no answer within the deadline of the table *Limits* as refused, closing its link — a peer that never answers gives no event.
   - **Standard**: [LIT-HYPARVIEW] (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-005** `[pending]` — The system MUST dial a member whose dial failed again only after the back-off of the table *Limits*, doubling it at each failure, and drop it from the reserve after the failures in a row the table allows.
+  - **Code**: `crates/egregora/src/views.rs`
+  - **Test**: `crates/egregora/src/views/tests.rs` · `crates/egregora/tests/groups.rs`
+- **FR-005** `[implemented]` — The system MUST dial a member whose dial failed again only after the back-off of the table *Limits*, doubling it at each failure, and drop it from the reserve after the failures in a row the table allows.
   - **Standard**: [NIST-800-53] SC-5 (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-006** `[pending]` — The system MUST, while its active view has room, dial a member of its reserve chosen at random among those whose wait has passed (FR-005) and that no dial or link already reaches, asking it to become a neighbour (FR-004); dial no one while the active view is full; and send no periodic message, the views changing only on the events of FR-001 to FR-005 and FR-007 (maintainer, 2026-12-16).
+  - **Code**: `crates/egregora/src/views.rs`
+  - **Test**: `crates/egregora/src/views/tests.rs`
+- **FR-006** `[implemented]` — The system MUST, while its active view has room, dial a member of its reserve chosen at random among those whose wait has passed (FR-005) and that no dial or link already reaches, asking it to become a neighbour (FR-004); dial no one while the active view is full; and send no periodic message, the views changing only on the events of FR-001 to FR-005 and FR-007 (maintainer, 2026-12-16).
   - **Standard**: [LIT-HYPARVIEW] (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-007** `[pending]` — The system MUST, when the member leaves on purpose, send each neighbour a goodbye; and, on a goodbye, drop the member that sent it from the active view, keep it out of the reserve, and fill the active view again as FR-004 does.
+  - **Code**: `crates/egregora/src/views.rs`
+  - **Test**: `crates/egregora/src/views/tests.rs` · `crates/egregora/tests/groups.rs`
+- **FR-007** `[implemented]` — The system MUST, when the member leaves on purpose, send each neighbour a goodbye; and, on a goodbye, drop the member that sent it from the active view, keep it out of the reserve, and fill the active view again as FR-004 does.
   - **Standard**: [LIT-HYPARVIEW] (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-008** `[pending]` — The system MUST treat every member a join or a contact names as a hint: dial it only through the adapter, take it as a neighbour only once the network layer proved its key and its hello agreed, and keep no link open to a member that is neither a neighbour nor in the middle of a step of this domain.
+  - **Code**: `crates/egregora/src/views.rs` · `crates/egregora/src/runtime.rs`
+  - **Test**: `crates/egregora/src/views/tests.rs` · `crates/egregora/tests/groups.rs` · `crates/egregora/src/runtime/tests.rs`
+- **FR-008** `[implemented]` — The system MUST treat every member a join or a contact names as a hint: dial it only through the adapter, take it as a neighbour only once the network layer proved its key and its hello agreed, and keep no link open to a member that is neither a neighbour nor in the middle of a step of this domain.
   - **Standard**: [LIT-HYPARVIEW] (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-009** `[pending]` — The system MUST offer the views as a subscription that gives the active view and the reserve whole first — each member with its key and address —, and then each member taken or dropped, as it happens.
+  - **Code**: `crates/egregora/src/views.rs`
+  - **Test**: `crates/egregora/src/views/tests.rs`
+- **FR-009** `[implemented]` — The system MUST offer the views as a subscription that gives the active view and the reserve whole first — each member with its key and address —, and then each member taken or dropped, as it happens.
   - **Standard**: —
-  - **Code**: —
-  - **Test**: —
-- **FR-010** `[pending]` — The system MUST bound every view and every exchange by the table *Limits*, the configuration setting the sizes within their ranges, validated whole; and refuse a join that walks longer than the table allows.
+  - **Code**: `crates/egregora/src/core/mod.rs` · `crates/egregora/src/runtime.rs`
+  - **Test**: `crates/egregora/src/runtime/tests.rs`
+- **FR-010** `[implemented]` — The system MUST bound every view and every exchange by the table *Limits*, the configuration setting the sizes within their ranges, validated whole; and refuse a join that walks longer than the table allows.
   - **Standard**: [NIST-800-53] SC-5 · [NIST-800-53] SI-10 (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-011** `[pending]` — The system MUST report every failure of this domain as a typed error of its module that says the operation — join, take, drop, ask, dial, leave —, the member's key and address where they are known, the cause, and the limit involved.
+  - **Code**: `crates/egregora/src/core/mod.rs` · `crates/egregora/src/views.rs` · `crates/egregora/src/wire.rs`
+  - **Test**: `crates/egregora/src/runtime/tests.rs` · `crates/egregora/src/wire.rs`
+- **FR-011** `[implemented]` — The system MUST report every failure of this domain as a typed error of its module that says the operation — join, take, drop, ask, dial, leave —, the member's key and address where they are known, the cause, and the limit involved.
   - **Standard**: [NIST-800-53] SI-11 (clause not verified)
-  - **Code**: —
-  - **Test**: —
+  - **Code**: `crates/egregora/src/views.rs` · `crates/egregora/src/core/mod.rs`
+  - **Test**: `crates/egregora/src/views/tests.rs`
 
 ### Limits
 

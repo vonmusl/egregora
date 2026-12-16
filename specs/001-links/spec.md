@@ -178,62 +178,62 @@ see each link close, naming the cause, and the other links unaffected.
 
 ### Functional Requirements
 
-- **FR-001** `[pending]` — The system MUST keep its core free of input and output: take link events, messages and the time in, and give messages to send, dials, link closes and timers out; reaching a network only through an adapter.
+- **FR-001** `[implemented]` — The system MUST keep its core free of input and output: take link events, messages and the time in, and give messages to send, dials, link closes and timers out; reaching a network only through an adapter.
   - **Standard**: —
-  - **Code**: —
-  - **Test**: —
-- **FR-002** `[pending]` — The system MUST refuse to run over an adapter that does not declare every capability the table *The contract* requires, naming the capabilities missing; and close a link that opens without naming its peer's key.
+  - **Code**: `crates/egregora/src/core/mod.rs` · `crates/egregora/src/core/router.rs`
+  - **Test**: `crates/egregora/src/sim/tests.rs` · `crates/egregora/tests/groups.rs`
+- **FR-002** `[implemented]` — The system MUST refuse to run over an adapter that does not declare every capability the table *The contract* requires, naming the capabilities missing; and close a link that opens without naming its peer's key.
   - **Standard**: [LIT-MEMBERLIST] · [LIT-LIBP2P] (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-003** `[pending]` — The system MUST use each optional capability of the table *The contract* where an adapter declares it, and do what the table says without it.
+  - **Code**: `crates/egregora/src/contract.rs` · `crates/egregora/src/core/router.rs` · `crates/egregora/src/runtime.rs`
+  - **Test**: `crates/egregora/src/sim/tests.rs` · `crates/egregora/src/runtime/tests.rs` · `crates/egregora/src/core/links/tests.rs`
+- **FR-003** `[implemented]` — The system MUST use each optional capability of the table *The contract* where an adapter declares it, and do what the table says without it.
   - **Standard**: [RFC-9000] §2 · [RFC-9002] §5 (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-004** `[pending]` — The system MUST reach a network layer only through an adapter interface it declares, by which an adapter declares its capabilities, dials an address, closes a link, sends a message on a link, and reports a link opened — with its peer's key and address —, a message received, a link closed — with its reason —, and, when it declares them, a round-trip time, a class of path and the state of the host's interfaces.
+  - **Code**: `crates/egregora/src/core/links.rs` · `crates/egregora/src/views.rs` · `crates/egregora/src/sim/mod.rs`
+  - **Test**: `crates/egregora/tests/groups.rs` · `crates/egregora/src/views/tests.rs`
+- **FR-004** `[implemented]` — The system MUST reach a network layer only through an adapter interface it declares, by which an adapter declares its capabilities, dials an address, closes a link, sends a message on a link, and reports a link opened — with its peer's key and address —, a message received, a link closed — with its reason —, and, when it declares them, a round-trip time, a class of path and the state of the host's interfaces.
   - **Standard**: [LIT-MEMBERLIST] (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-005** `[pending]` — The system MUST treat an address as bytes the adapter wrote, at most the size of the table *Limits*: keep it and pass it along with the key it reaches, and never read inside it.
+  - **Code**: `crates/egregora/src/contract.rs` · `crates/egregora/src/runtime.rs`
+  - **Test**: `crates/egregora/src/runtime/tests.rs`
+- **FR-005** `[implemented]` — The system MUST treat an address as bytes the adapter wrote, at most the size of the table *Limits*: keep it and pass it along with the key it reaches, and never read inside it.
   - **Standard**: —
-  - **Code**: —
-  - **Test**: —
-- **FR-006** `[pending]` — The system MUST open no link but through its adapter, leaving whether a peer may link at all to the network layer's admission.
+  - **Code**: `crates/egregora/src/contract.rs`
+  - **Test**: `crates/egregora/src/contract.rs`
+- **FR-006** `[implemented]` — The system MUST open no link but through its adapter, leaving whether a peer may link at all to the network layer's admission.
   - **Standard**: [LIT-CYGNUS] (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-007** `[pending]` — The system MUST keep one link per member: when a second link to the same member opens, keep the one the greater key dialed and close the other as a duplicate — and, when that member dialed both, keep the newer, for a member dials no one it already reaches, so the older is a link it no longer holds —; and close a link whose peer key is the member's own.
+  - **Code**: `crates/egregora/src/core/router.rs`
+  - **Test**: `crates/egregora/src/sim/tests.rs` · `crates/egregora/tests/groups.rs`
+- **FR-007** `[implemented]` — The system MUST keep one link per member: when a second link to the same member opens, keep the one the greater key dialed and close the other as a duplicate — and, when that member dialed both, keep the newer, for a member dials no one it already reaches, so the older is a link it no longer holds —; and close a link whose peer key is the member's own.
   - **Standard**: —
-  - **Code**: —
-  - **Test**: —
-- **FR-008** `[pending]` — The system MUST send, as the first message each way on every link, a hello that names the group's 32-byte identifier and the protocol versions the member speaks; use the highest version both speak; and close a link whose hello names another group, shares no version, or does not arrive within the hello's deadline — the one timer of this domain, for a peer that never speaks gives no event —, naming the cause.
+  - **Code**: `crates/egregora/src/core/links.rs`
+  - **Test**: `crates/egregora/src/core/links/tests.rs`
+- **FR-008** `[implemented]` — The system MUST send, as the first message each way on every link, a hello that names the group's 32-byte identifier and the protocol versions the member speaks; use the highest version both speak; and close a link whose hello names another group, shares no version, or does not arrive within the hello's deadline — the one timer of this domain, for a peer that never speaks gives no event —, naming the cause.
   - **Standard**: —
-  - **Code**: —
-  - **Test**: —
-- **FR-009** `[pending]` — The system MUST send only messages that are values of the types it declares, each with its version, in the deterministic encoding of RFC 8949; and close a link that sends a message that does not decode as a value of its type, naming the type.
+  - **Code**: `crates/egregora/src/core/links.rs` · `crates/egregora/src/core/router.rs`
+  - **Test**: `crates/egregora/src/core/links/tests.rs`
+- **FR-009** `[implemented]` — The system MUST send only messages that are values of the types it declares, each with its version, in the deterministic encoding of RFC 8949; and close a link that sends a message that does not decode as a value of its type, naming the type.
   - **Standard**: [RFC-8949] §4.2 · [NIST-800-53] SI-10 (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-010** `[pending]` — The system MUST bound what a link can make a member do by the table *Limits*: close a link that sends a message over the size bound, before decoding it; drop, and count, the messages a link sends above its rate; and close, and count, a link that opens while its group holds the most links the table allows.
+  - **Code**: `crates/egregora/src/wire.rs` · `crates/egregora/src/core/links.rs`
+  - **Test**: `crates/egregora/src/wire.rs` · `crates/egregora/src/core/links/tests.rs`
+- **FR-010** `[implemented]` — The system MUST bound what a link can make a member do by the table *Limits*: close a link that sends a message over the size bound, before decoding it; drop, and count, the messages a link sends above its rate; and close, and count, a link that opens while its group holds the most links the table allows.
   - **Standard**: [NIST-800-53] SC-5 (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-011** `[pending]` — The system MUST offer a simulated network: an adapter in memory that keeps the contract, holds any number of members, lets a test open, delay and cut links and split members into partitions, declares or withholds each optional capability, runs on a clock the test drives, and gives the same run from the same seed.
+  - **Code**: `crates/egregora/src/core/links.rs`
+  - **Test**: `crates/egregora/src/core/links/tests.rs`
+- **FR-011** `[implemented]` — The system MUST offer a simulated network: an adapter in memory that keeps the contract, holds any number of members, lets a test open, delay and cut links and split members into partitions, declares or withholds each optional capability, runs on a clock the test drives, and gives the same run from the same seed.
   - **Standard**: —
-  - **Code**: —
-  - **Test**: —
+  - **Code**: `crates/egregora/src/sim/mod.rs`
+  - **Test**: `crates/egregora/src/sim/tests.rs` · `crates/egregora/tests/groups.rs`
 - **FR-012** `[pending]` — The system MUST offer cygnus's adapter: links on cygnus connections, each admitted by cygnus, under the protocol name the application gives — cygnus's members' protocol when it gives none —, naming the peer by the key cygnus proved; addresses that are cygnus's means of dialing a key; and the round-trip time and the class of path cygnus gives.
   - **Standard**: [LIT-CYGNUS] · [LIT-IROH] (clause not verified)
   - **Code**: —
   - **Test**: —
-- **FR-013** `[pending]` — The system MUST run each group a member belongs to as its own core, under its own identifier, a link belonging to one group and carrying no other group's messages.
+- **FR-013** `[implemented]` — The system MUST run each group a member belongs to as its own core, under its own identifier, a link belonging to one group and carrying no other group's messages.
   - **Standard**: —
-  - **Code**: —
-  - **Test**: —
-- **FR-014** `[pending]` — The system MUST report every failure of this domain as a typed error of its module that says the operation — start, dial, open, hello, send, receive —, the peer's key and address where they are known, the cause, and the limit involved.
+  - **Code**: `crates/egregora/src/core/router.rs` · `crates/egregora/src/runtime.rs`
+  - **Test**: `crates/egregora/tests/groups.rs` · `crates/egregora/src/runtime/tests.rs`
+- **FR-014** `[implemented]` — The system MUST report every failure of this domain as a typed error of its module that says the operation — start, dial, open, hello, send, receive —, the peer's key and address where they are known, the cause, and the limit involved.
   - **Standard**: [NIST-800-53] SI-11 (clause not verified)
-  - **Code**: —
-  - **Test**: —
+  - **Code**: `crates/egregora/src/contract.rs` · `crates/egregora/src/core/mod.rs` · `crates/egregora/src/wire.rs`
+  - **Test**: `crates/egregora/src/core/links/tests.rs` · `crates/egregora/src/views/tests.rs`
 
 ### The contract
 
