@@ -32,7 +32,7 @@ mise run spec-status   # expect: 25 implemented (or 24, and FR-012 per question 
 | A member leaves | `views` tests | its neighbours replace it at once, and keep it out of their reserves | 002 User Story 5 |
 | A settled group whose active views are full, left alone for a simulated hour | `tests/groups.rs` | no message sent: nothing happens on a timer | 002 FR-006 |
 
-## Over lynx
+## Over cygnus
 
-Two members over lynx on loopback (001 SC-001) are proven where lynx's adapter lives — in lynx, if
-question 1 is answered as proposed.
+Two members over cygnus on loopback (001 SC-001), with the feature `cygnus`, once `cygnus-core` is on
+crates.io.

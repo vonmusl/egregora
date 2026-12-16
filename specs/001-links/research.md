@@ -15,18 +15,17 @@ Where lynx has already decided the same question, egregor follows it ([LIT-LYNX]
   from crates.io would build against iroh as released, and fail; egregor takes nothing from a git URL
   or a path outside its repository (Principle XIV). So an adapter inside egregor that depends on
   `lynx-core` cannot be built, while the patches stay in lynx.
-- **Decision proposed** — **question 1 of the questionnaire, to the maintainer**: lynx's adapter lives
-  in lynx's workspace, as a crate or module of its own that depends on `lynx-core` and on egregor from
-  crates.io, and implements the adapter interface egregor declares (FR-004). egregor ships the contract,
-  the interface, the core, the simulated network and the driver; `lynx-core` still depends on nothing
-  of egregor's. It changes Principle III of egregor's constitution ("its adapter is the first egregor
-  ships") and FR-012 and SC-001 of `specs/001-links`, which move to lynx's specification 014.
-- **Alternatives**: an iroh adapter in egregor that lynx feeds — `lynx-core` hands its own connection
-  type, not iroh's, and egregor would lock iroh's whole tree for an adapter lynx replaces anyway;
-  publishing `lynx-core` on crates.io — impossible while its iroh patches are not upstream; a git
-  dependency — forbidden in both repositories.
-- **Consequence**: lynx's adapter can be built once egregor is published on crates.io, which the
-  maintainer decides when 0.1 closes.
+- **Decision** (maintainer, 2026-12-16 — question 1): the adapter lives in egregor, as Principle III
+  says. lynx drops its iroh patches and builds on iroh as released, and — renamed cygnus, the name
+  `lynx-core` being another project's on crates.io — publishes its core as `cygnus-core`. egregor's
+  adapter, a module behind the feature `cygnus` (on by default, opt-out), takes `cygnus-core` from
+  crates.io and implements the adapter interface (FR-004); `cygnus-core` depends on nothing of
+  egregor's.
+- **Alternatives**: the adapter in lynx's workspace, over egregor from crates.io — proposed, and
+  declined by the maintainer; an iroh adapter in egregor that lynx feeds — `lynx-core` hands its own
+  connection type, not iroh's; a git dependency — forbidden in both repositories.
+- **Consequence**: the adapter's tasks wait for `cygnus-core` on crates.io; FR-012 and SC-001 stay
+  pending until then, and nothing else of step 0.1 waits for them.
 
 ## R2 — One crate, modules inside
 
@@ -34,8 +33,9 @@ Where lynx has already decided the same question, egregor follows it ([LIT-LYNX]
   addresses, link events and actions, the adapter interface), `wire` (messages and their encoding),
   `core` (one group's state machine: links, hello, bounds, views), `views` (the active view and the
   reserve), `random` (the randomness interface and the system's), `sim` (the simulated network),
-  `runtime` (the driver on tokio). Features: `tokio` (the driver) and `os-random` (randomness from the
-  operating system), on by default; `sim` always built, for applications test on it too.
+  `runtime` (the driver on tokio). Features: `tokio` (the driver), `os-random` (randomness from the
+  operating system) and `cygnus` (the adapter over cygnus's connections, R1), on by default; `sim`
+  always built, for applications test on it too.
 - **Why**: lynx's own shape — one crate, features for what can be turned off.
 
 ## R3 — A core with no input or output
@@ -117,6 +117,7 @@ Where lynx has already decided the same question, egregor follows it ([LIT-LYNX]
 | `tokio` 1.48 (`rt`, `sync`, `time`, `macros`), feature `tokio` | the driver | simplicity; lynx's runtime | — |
 | `getrandom` 0.4, feature `os-random` | randomness from the system | reliability; lynx's | — |
 | `thiserror` 2 | every module's errors | simplicity; lynx's | — |
+| `cygnus-core`, feature `cygnus` | the adapter over cygnus's admitted connections (R1) | the default network layer (Principle III) | its own constitution's |
 
 No cryptography in this step: the network layer proves keys and encrypts links; egregor's own
 signatures arrive with step 0.2.

@@ -6,7 +6,7 @@
 What an application — and an adapter's author — sees of the crate `egregor`. No third-party type
 appears in any signature (Principle XII). Signatures are indicative; names and shapes are binding.
 
-## The adapter interface (001 FR-004) — what lynx's adapter implements
+## The adapter interface (001 FR-004) — what the adapter over cygnus (feature `cygnus`) implements, and any other
 
 ```rust
 pub trait Adapter: Send + Sync + 'static {

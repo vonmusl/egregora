@@ -14,8 +14,9 @@ contract a network layer keeps and the interface its adapter implements, typed m
 canonical encoding with their bounds, the hello that keeps groups apart, one link per member, the
 views — a few neighbours chosen by each other and a reserve, changing only on events — and a
 simulated network, deterministic from a seed, on which all of it is proven. A driver on tokio runs a
-group's core over a real adapter. lynx's adapter, the default, cannot be built inside egregor while
-`lynx-core` needs lynx's patched iroh: the plan proposes it lives in lynx's workspace (question 1).
+group's core over a real adapter. The first adapter, over lynx's connections, lives in egregor as the
+constitution says, behind a feature; it builds once lynx — renamed cygnus, on stock iroh — publishes
+its core on crates.io as `cygnus-core` (question 1).
 
 ## Questionnaire of design decisions
 
@@ -25,7 +26,7 @@ goes to the maintainer, and no code is written before the answers.
 
 | # | Question | Answer | From |
 |---|---|---|---|
-| 1 | Where does lynx's adapter live, when `lynx-core` builds only with lynx's patched iroh and egregor takes nothing but crates.io? | **Open — to the maintainer.** Proposed: in lynx's workspace, over egregor from crates.io; Principle III, FR-012 and SC-001 amended | R1 |
+| 1 | Where does lynx's adapter live, when `lynx-core` builds only with lynx's patched iroh and egregor takes nothing but crates.io? | **In egregor** (maintainer, 2026-12-16): lynx drops its iroh patches for stock iroh and, renamed cygnus, publishes its core as `cygnus-core`; egregor's adapter takes it from crates.io, behind the feature `cygnus` | R1 |
 | 2 | One crate or several? | One crate, `egregor`, of modules, with the `tokio` and `os-random` features | R2 |
 | 3 | What does the core take in and give out? | Link events, messages, timers, the time and the application's calls in; sends, dials, closes, timers and events out | R3 |
 | 4 | Where do random choices come from? | A `Random` interface: the system's by default, a seeded one in the simulation | R4 |
@@ -49,7 +50,8 @@ closes the link, naming both sides' versions. Nothing is stored.
 Ed25519 key and encrypts each link; egregor takes the key it reports.
 
 **Hosts and networks**: nothing in this step needs a real network: every scenario runs on the
-simulated one. Over lynx, the adapter's own work confirms it (lynx's specification 014).
+simulated one. Over cygnus, two members on loopback prove the adapter (SC-001), once `cygnus-core` is
+on crates.io.
 
 **Tests**: unit tests in every module; `crates/egregor/tests/` for the simulated groups of the success
 criteria; the contracts `cargo-deps.sh` and `wrapped-libraries.sh`, new; everything in the build
@@ -95,7 +97,7 @@ on these links and views.
 |---|---|
 | I The overlay, only; rules 4, 8 | pass — no key made, nothing persisted, the core opens nothing |
 | II Fail closed | pass — a missing capability, a missing key, another group, no common version, a broken message: each closes or refuses |
-| III Any network layer, one contract; rule 6 | **pass once question 1 is answered** — the contract and interface are egregor's; where lynx's adapter lives is open |
+| III Any network layer, one contract; rule 6 | pass — the contract and interface are egregor's, and so is the first adapter, over cygnus, behind a feature |
 | IV Only members are heard; rule 5 | pass — only links the network layer proved; nothing relayed in this step |
 | V Said once | not touched — step 0.2 |
 | VI The group stays awake | not touched — step 0.3; the views take the links' closings as events |
@@ -131,9 +133,8 @@ None: no clause the design departs from, and no cryptographic implementation in 
 | Specification | Requirement | Change |
 |---|---|---|
 | `specs/001-links/spec.md` | FR-001 to FR-011, FR-013, FR-014 | `[pending]` → `[implemented]` |
-| `specs/001-links/spec.md` | FR-012, SC-001, User Story 1 | if question 1 is answered yes: lynx's adapter leaves for lynx's workspace; FR-012 becomes the interface lynx's adapter implements, and its proof over lynx moves to lynx's specification 014 |
+| `specs/001-links/spec.md` | FR-012, SC-001, User Story 1 | `[pending]` → `[implemented]` once `cygnus-core` is on crates.io; until then they stay pending, with their deviation rows |
 | `specs/002-views/spec.md` | FR-001 to FR-011 | `[pending]` → `[implemented]` |
-| constitution | Principle III | if question 1 is answered yes: lynx's adapter is lynx's, over egregor's interface (a MINOR amendment) |
 
 ## Project Structure
 
