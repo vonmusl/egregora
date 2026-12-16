@@ -11,7 +11,7 @@ runs on the simulated network, in the build image, with throwaway keys and no ro
 mise run test          # every contract, then the native suites
 mise run clippy        # warnings as errors
 mise run lint          # ShellCheck
-mise run spec-status   # expect: 25 implemented (or 24, and FR-012 per question 1), 0 deviations
+mise run spec-status   # expect: 24 implemented and 001 FR-012 pending until cygnus-core is published; then 25
 ```
 
 ## What each scenario proves
@@ -25,6 +25,9 @@ mise run spec-status   # expect: 25 implemented (or 24, and FR-012 per question 
 | Hellos of another group; with no version in common; never sent | `core::links` tests | each link closed with its reason | 001 User Story 4 |
 | Every optional capability off | `tests/groups.rs` | the same views as with them on | 001 User Story 5 |
 | Two members dialing each other at once | `core::links` tests | one link stays: the one the greater key dialed | 001 FR-007 |
+| A member dialing again while its older link is still open at the other end | `core::links` tests | the newer link stays | 001 FR-007 |
+| A 65th link to one group | `core::links` tests | closed and counted; the other 64 untouched | 001 FR-010 |
+| A neighbour request nobody answers | `views` tests | refused after 5 s, its link closed, the next member of the reserve asked | 002 FR-004 |
 | A member joins a group of a hundred through one contact | `tests/groups.rs` | a full active view within two simulated seconds | 002 SC-001 |
 | A thousand members; a fifth leave and as many join over an hour | `tests/groups.rs` | everyone reachable through active links within thirty seconds of the churn stopping | 002 SC-002 |
 | Samples of a settled group | `tests/groups.rs` | every active link held at both ends | 002 SC-003 |

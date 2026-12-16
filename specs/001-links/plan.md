@@ -34,6 +34,9 @@ goes to the maintainer, and no code is written before the answers.
 | 6 | What does an adapter implement? | Capabilities, dial, send, close; its events on a bounded channel | R6 |
 | 7 | How is the network simulated? | A discrete-event queue, no clock, no task, one seed | R7 |
 | 8 | Which view sizes? | 8 neighbours, 32 in reserve | R9 |
+| 9 | Which link stays when one member dialed twice? | The newer: a member dials no one it already reaches (001 FR-007, amended) | R12 |
+| 10 | What ends a request nobody answers? | The hello's 5 s, then it counts as refused (002 FR-004, amended) | R12 |
+| 11 | How many links may a group hold? | 64 at once (001 FR-010, amended) | R12 |
 
 ## Technical Context
 
@@ -110,7 +113,7 @@ on these links and views.
 | XIII Explicit errors | pass — one error type per module |
 | XIV Distrust of packages | pass — three direct dependencies; a lock ceiling |
 | XV Standards complied with; rule 19 | pass, with every clause marked not verified until `EGREGORA_STANDARDS_DIR` is set |
-| XVI Event-driven | pass — views change on events; the hello's deadline and the redial wait are the only timers |
+| XVI Event-driven | pass — views change on events; the hello's deadline, an answer's deadline and the redial wait are the only timers |
 | Rules 9–13 (code shape) | pass by review, at every task |
 | Rules 16, 25, 26 (tests and builds) | pass — throwaway keys, the build image, incremental builds, no route out |
 

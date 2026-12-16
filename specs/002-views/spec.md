@@ -172,7 +172,7 @@ The application watches its member's neighbours and reserve, to show them to a p
   - **Standard**: [LIT-HYPARVIEW] (clause not verified)
   - **Code**: —
   - **Test**: —
-- **FR-004** `[pending]` — The system MUST, when a neighbour's link closes without a goodbye, ask members of its reserve chosen at random to become neighbours, one at a time, until one accepts or none is left; asking with high priority only when its active view is empty and no other request of its own awaits an answer, and with low priority otherwise; and accept a high-priority request always, and a low-priority one only when its active view has room.
+- **FR-004** `[pending]` — The system MUST, when a neighbour's link closes without a goodbye, ask members of its reserve chosen at random to become neighbours, one at a time, until one accepts or none is left; asking with high priority only when its active view is empty and no other request of its own awaits an answer, and with low priority otherwise; accept a high-priority request always, and a low-priority one only when its active view has room; and take a request that gets no answer within the deadline of the table *Limits* as refused, closing its link — a peer that never answers gives no event.
   - **Standard**: [LIT-HYPARVIEW] (clause not verified)
   - **Code**: —
   - **Test**: —
@@ -215,6 +215,7 @@ The application watches its member's neighbours and reserve, to show them to a p
 | The reserve walk's length | 3 hops |
 | Back-off before dialing a member again | 1 s, doubling up to 60 s; dropped from the reserve after 5 failures in a row |
 | Contacts the application gives | 64 |
+| An answer to a request to become a neighbour | 5 s |
 
 ### Key Entities
 

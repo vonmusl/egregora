@@ -9,12 +9,11 @@ Where cygnus has already decided the same question, egregora follows it ([LIT-CY
 
 ## R1 — Where cygnus's adapter can live
 
-- **Finding**: cygnus's adapter needs `cygnus-core`: its admitted connections and its dial. `cygnus-core`
-  builds only against cygnus's patched iroh, which cygnus applies with `[patch.crates-io]` in its own
-  workspace — a patch that takes effect only in the workspace that declares it. A `cygnus-core` taken
-  from crates.io would build against iroh as released, and fail; egregora takes nothing from a git URL
-  or a path outside its repository (Principle XIV). So an adapter inside egregora that depends on
-  `cygnus-core` cannot be built, while the patches stay in cygnus.
+- **Finding**: cygnus's adapter needs `cygnus-core`: its admitted connections and its dial. When this
+  plan was written, `cygnus-core` built only against cygnus's patched iroh, applied with
+  `[patch.crates-io]` in cygnus's own workspace — a patch that takes effect only there. A `cygnus-core`
+  taken from crates.io would have built against iroh as released, and failed; egregora takes nothing
+  from a git URL or a path outside its repository (Principle XIV).
 - **Decision** (maintainer, 2026-12-16 — question 1): the adapter lives in egregora, as Principle III
   says. The network layer drops its iroh patches and builds on iroh as released, and — renamed from
   lynx to cygnus, `lynx-core` being another project's on crates.io — publishes its core as
@@ -25,6 +24,8 @@ Where cygnus has already decided the same question, egregora follows it ([LIT-CY
 - **Alternatives**: the adapter in cygnus's workspace, over egregora from crates.io — proposed, and
   declined by the maintainer; an iroh adapter in egregora that cygnus feeds — `cygnus-core` hands its own
   connection type, not iroh's; a git dependency — forbidden in both repositories.
+- **Since**: cygnus dropped its patches and builds on iroh as released (2026-12-16); what is left is
+  publishing `cygnus-core`.
 - **Consequence**: the adapter's tasks wait for `cygnus-core` on crates.io; FR-012 and SC-001 stay
   pending until then, and nothing else of step 0.1 waits for them.
 
@@ -47,8 +48,8 @@ Where cygnus has already decided the same question, egregora follows it ([LIT-CY
   through contacts, leave, subscribe). Outputs: messages to send on a link, addresses to dial, links to
   close with a reason, timers to set, and events for the application. A host in several groups runs
   one `Group` per group (FR-013).
-- **Timers**: only where no event exists (Principle XVI) — the hello's deadline and the wait before
-  dialing a member again. Each is an output, "fire at this instant", that the driver or the simulation
+- **Timers**: only where no event exists (Principle XVI) — the hello's deadline, the deadline of an
+  answer to a neighbour request (R12), and the wait before dialing a member again. Each is an output, "fire at this instant", that the driver or the simulation
   carries out.
 - **Why**: the constitution forbids the core input or output; a state machine is what the simulation
   can run a thousand of, deterministically.
@@ -82,7 +83,9 @@ Where cygnus has already decided the same question, egregora follows it ([LIT-CY
   `contract::LinkEvent` the driver reads. `runtime` (feature `tokio`) runs one task per group that owns
   its core, feeds it the adapter's events and the timers' firings (`tokio::time`), and carries out its
   outputs. Before a group starts, the driver checks the adapter's capabilities against *The contract*
-  and refuses one that lacks a required capability, naming each (FR-002).
+  and refuses one that lacks a required capability, naming each (FR-002). The channel holds 128
+  events; a full one makes the adapter wait, so a burst slows the network layer rather than growing
+  a queue.
 - **Why**: the interface is what cygnus's adapter will implement (R1); a channel of events keeps the
   adapter's tasks apart from the core's.
 - **Alternatives**: callbacks into the core — the core would run on the adapter's tasks.
@@ -129,3 +132,20 @@ signatures arrive with step 0.2.
 - The contracts `cargo-deps.sh` (the closed list above, and a ceiling on locked packages, measured
   after the first build) and `wrapped-libraries.sh` (tokio named only in `runtime`, getrandom only in
   `random`), ported from cygnus.
+
+## R12 — What the specifications left open
+
+Three gaps found while breaking the work into tasks, answered from the designs the maintainer pointed to
+(plan, *Questionnaire*), and written into the requirements while they are still pending:
+
+- **A member that dials again** (`specs/001-links` FR-007). "Keep the link the greater key dialed"
+  decides two members that dialed each other at once, but not one member that dialed twice — after a
+  restart, or after its side of a link died first. Such a member dials no one it already reaches, so
+  its older link is one it no longer holds: the newer is kept. Without this, a member that restarts is
+  refused as a duplicate until the network layer notices the old link is gone.
+- **A request that is never answered** (`specs/002-views` FR-004). A peer that never answers gives no
+  event, as one that never says hello: the request takes the hello's 5 s, then counts as refused, and
+  the next member of the reserve is asked.
+- **How many links a group holds** (`specs/001-links` FR-010). Active views hold at most 16, and a
+  few more are in the middle of a step; every other link is a peer making a member do work. 64 links
+  at once per group, the link over it closed and counted.

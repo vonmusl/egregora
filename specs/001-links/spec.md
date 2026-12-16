@@ -202,7 +202,7 @@ see each link close, naming the cause, and the other links unaffected.
   - **Standard**: [LIT-CYGNUS] (clause not verified)
   - **Code**: —
   - **Test**: —
-- **FR-007** `[pending]` — The system MUST keep one link per member: when a second link to the same member opens, keep the one the greater key dialed and close the other as a duplicate; and close a link whose peer key is the member's own.
+- **FR-007** `[pending]` — The system MUST keep one link per member: when a second link to the same member opens, keep the one the greater key dialed and close the other as a duplicate — and, when that member dialed both, keep the newer, for a member dials no one it already reaches, so the older is a link it no longer holds —; and close a link whose peer key is the member's own.
   - **Standard**: —
   - **Code**: —
   - **Test**: —
@@ -214,7 +214,7 @@ see each link close, naming the cause, and the other links unaffected.
   - **Standard**: [RFC-8949] §4.2 · [NIST-800-53] SI-10 (clause not verified)
   - **Code**: —
   - **Test**: —
-- **FR-010** `[pending]` — The system MUST bound what a link can make a member do by the table *Limits*: close a link that sends a message over the size bound, before decoding it; and drop, and count, the messages a link sends above its rate.
+- **FR-010** `[pending]` — The system MUST bound what a link can make a member do by the table *Limits*: close a link that sends a message over the size bound, before decoding it; drop, and count, the messages a link sends above its rate; and close, and count, a link that opens while its group holds the most links the table allows.
   - **Standard**: [NIST-800-53] SC-5 (clause not verified)
   - **Code**: —
   - **Test**: —
@@ -257,6 +257,7 @@ see each link close, naming the cause, and the other links unaffected.
 | Messages a link may send | 64 per second, in bursts of up to 64; the rest dropped and counted |
 | The hello's deadline | 5 s |
 | An address | 256 bytes |
+| Links a group holds at once | 64 |
 | Versions named in a hello | 8 |
 
 ### Key Entities

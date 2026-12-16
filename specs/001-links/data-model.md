@@ -34,7 +34,7 @@ them once; the driver refuses one that lacks a required capability, naming each 
 | `Rtt { link, ms }` (optional) | `Event(GroupEvent)` |
 
 `CloseReason`: `Duplicate`, `OwnKey`, `NoPeerKey`, `OtherGroup { theirs }`, `NoCommonVersion { ours,
-theirs }`, `HelloDeadline`, `TooLarge { size }`, `Malformed { kind }`, `Disconnected`, `Goodbye`,
+theirs }`, `HelloDeadline`, `NoAnswer`, `TooManyLinks`, `TooLarge { size }`, `Malformed { kind }`, `Disconnected`, `Goodbye`,
 `AdapterStopped`, `Network(String)`.
 
 ## A link, in the core (`core::links`)
@@ -51,7 +51,11 @@ Per link: its peer, who dialed, the agreed version, a token bucket (64 tokens, 6
 from the time each message brings), the count of messages dropped above the rate.
 
 **One link per member** (001 FR-007): a second open link to the same key keeps the one the greater key
-dialed, and closes the other as `Duplicate`.
+dialed, and closes the other as `Duplicate`; when the same member dialed both, the newer stays.
+
+**Links a group holds**: at most 64; one more is closed as `TooManyLinks` and counted.
+
+**The adapter's events**: a bounded channel of 128; a full one makes the adapter wait.
 
 ## Views (`views`)
 
