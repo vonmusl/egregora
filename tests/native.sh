@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# egregor — the native suites of the workspace, inside the test container.
+# egregora — the native suites of the workspace, inside the test container.
 #
 #   sh tests/native.sh            cargo test, every crate of the workspace, every feature on
 #   sh tests/native.sh test <f>   the tests whose path holds <f>, one at a time, with their
@@ -60,7 +60,7 @@ clippy) command="cargo clippy --offline --workspace --all-targets --all-features
 esac
 
 digest="$(sha256sum "$repo/image/Containerfile" | cut -c1-12)"
-image="localhost/egregor-build:$digest"
+image="localhost/egregora-build:$digest"
 if ! podman image exists "$image"; then
 	printf 'native: building %s\n' "$image"
 	podman build --quiet --tag "$image" --file "$repo/image/Containerfile" "$repo/image" >/dev/null

@@ -4,24 +4,24 @@
 
 ## Purpose and Scope
 
-egregor runs over any network layer that keeps one **contract**, reached through an **adapter**. A
+egregora runs over any network layer that keeps one **contract**, reached through an **adapter**. A
 **link** is what the contract gives: a connection between two members that names the peer by the
 Ed25519 key the network layer proved, keeps what it carries secret and intact, and delivers whole
-messages reliably and in order, both ways. The adapter tells egregor's core when a link opens and
+messages reliably and in order, both ways. The adapter tells egregora's core when a link opens and
 when it closes, carries its messages, and dials the addresses the core asks it to; the core does no
-input or output of its own. egregor ships two adapters: lynx's, the default, and a **simulated
-network** in memory, on which every protocol of egregor is proven. A network layer that cannot keep
-the contract does not carry egregor.
+input or output of its own. egregora ships two adapters: cygnus's, the default, and a **simulated
+network** in memory, on which every protocol of egregora is proven. A network layer that cannot keep
+the contract does not carry egregora.
 
-Every link opens with a **hello** each way: the group it is for and the versions of egregor's protocol
+Every link opens with a **hello** each way: the group it is for and the versions of egregora's protocol
 each end speaks. A link for another group, or with no version in common, closes. After the hello, a
-link carries egregor's messages, each a value of a type egregor declares, encoded canonically and
+link carries egregora's messages, each a value of a type egregora declares, encoded canonically and
 bounded in size.
 
-**In scope**: the contract — what a link must give, what it may give, and what egregor does without
+**In scope**: the contract — what a link must give, what it may give, and what egregora does without
 the latter —; the adapter interface; link events; dialing, and opaque addresses; the core, which takes
 events in and gives actions out; one link per member; the hello; messages, their encoding and their
-bounds; the simulated network; lynx's adapter; several groups on one host; the errors.
+bounds; the simulated network; cygnus's adapter; several groups on one host; the errors.
 
 **Out of scope**: whom a member keeps links with (`specs/002-views`); whether a peer may link at all,
 which is the network layer's admission; carrying a message to every member, watching who is alive,
@@ -31,34 +31,34 @@ finding members, and delivery classes, which later domains specify.
 
 | ID | What it governs in this domain |
 |---|---|
-| `LIT-MEMBERLIST` | A membership library reached through a transport interface, as egregor reaches its network layers |
+| `LIT-MEMBERLIST` | A membership library reached through a transport interface, as egregora reaches its network layers |
 | `LIT-LIBP2P` | Connections upgraded to authenticated, encrypted, multiplexed links before a protocol runs on them |
 | `RFC-9000` | Independent streams within one connection, which a link may give |
 | `RFC-9002` | The smoothed round-trip time a link may give |
-| `LIT-LYNX` | The default network layer, and its admitted connections |
-| `LIT-IROH` | The transport under lynx's connections |
+| `LIT-CYGNUS` | The default network layer, and its admitted connections |
+| `LIT-IROH` | The transport under cygnus's connections |
 | `RFC-8032` | The Ed25519 key that names a link's peer |
 | `RFC-8949` | The deterministic encoding of every message |
 | `NIST-800-53` | Bounds on what a peer can make a member do, input validation, error handling |
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Two members link over lynx (Priority: P1)
+### User Story 1 - Two members link over cygnus (Priority: P1)
 
-Two hosts, members of the same lynx network, each run egregor with lynx's adapter. One dials the
-other; the link opens, each end knows the other's key as lynx proved it, and the hellos agree on the
+Two hosts, members of the same cygnus network, each run egregora with cygnus's adapter. One dials the
+other; the link opens, each end knows the other's key as cygnus proved it, and the hellos agree on the
 group and a version.
 
-**Why this priority**: lynx is egregor's default network layer; a member that cannot link over it
+**Why this priority**: cygnus is egregora's default network layer; a member that cannot link over it
 cannot take part in a group.
 
-**Independent Test**: start two lynx endpoints on loopback with throwaway keys and chains of one
-network; run egregor on each with lynx's adapter; dial one from the other; see the link open on both,
+**Independent Test**: start two cygnus endpoints on loopback with throwaway keys and chains of one
+network; run egregora on each with cygnus's adapter; dial one from the other; see the link open on both,
 each naming the other's key, and the hellos agree.
 
 **Acceptance Scenarios**:
 
-1. **Given** two members admitted to one lynx network, **When** one dials the other's address,
+1. **Given** two members admitted to one cygnus network, **When** one dials the other's address,
    **Then** a link opens on both ends, each naming the other's key
 2. **Given** a link open, **When** the hellos are exchanged, **Then** both ends agree on the group and
    on the highest version both speak
@@ -89,26 +89,26 @@ the same order, at the same simulated times.
 ### User Story 3 - A link that does not keep the contract is refused (Priority: P1)
 
 An adapter offers links that do not name the peer's key, that are not encrypted, or that do not
-deliver messages reliably and in order. egregor refuses to run over it, and says what is missing.
+deliver messages reliably and in order. egregora refuses to run over it, and says what is missing.
 
 **Why this priority**: a link that cannot say who is at the other end, or cannot keep a secret, would
 carry the group to anyone.
 
 **Independent Test**: configure the simulated network to lack each required capability in turn; see
-egregor refuse it, naming the capability.
+egregora refuse it, naming the capability.
 
 **Acceptance Scenarios**:
 
-1. **Given** an adapter that does not declare every required capability, **When** egregor starts on
+1. **Given** an adapter that does not declare every required capability, **When** egregora starts on
    it, **Then** it refuses, naming the capabilities missing
-2. **Given** a link that opens with no peer key, **When** the adapter reports it, **Then** egregor
+2. **Given** a link that opens with no peer key, **When** the adapter reports it, **Then** egregora
    closes it, naming the cause
 
 ---
 
 ### User Story 4 - A link for another group, or another version, closes (Priority: P2)
 
-A member links to a host that runs egregor for another group, or that speaks only versions of the
+A member links to a host that runs egregora for another group, or that speaks only versions of the
 protocol this member does not. The link closes, saying why.
 
 **Why this priority**: two groups that mix are two groups that leak into each other.
@@ -127,21 +127,21 @@ with no version in common; see each link close with its reason.
 
 ---
 
-### User Story 5 - Without what is optional, egregor does without (Priority: P2)
+### User Story 5 - Without what is optional, egregora does without (Priority: P2)
 
 A network layer gives one stream per link, no round-trip time, no class of path and no word on the
-host's interfaces. egregor runs over it all the same, and says what it does without.
+host's interfaces. egregora runs over it all the same, and says what it does without.
 
-**Why this priority**: small network layers give the minimum; egregor must still run on them.
+**Why this priority**: small network layers give the minimum; egregora must still run on them.
 
 **Independent Test**: run the views protocol on the simulated network with every optional capability
 off; see it reach the same views as with them on.
 
 **Acceptance Scenarios**:
 
-1. **Given** links with one stream, **When** egregor runs over them, **Then** its messages travel on
-   that stream, in the order egregor gives them
-2. **Given** links with no round-trip time, **When** egregor needs one, **Then** it measures it from
+1. **Given** links with one stream, **When** egregora runs over them, **Then** its messages travel on
+   that stream, in the order egregora gives them
+2. **Given** links with no round-trip time, **When** egregora needs one, **Then** it measures it from
    its own messages
 
 ---
@@ -199,7 +199,7 @@ see each link close, naming the cause, and the other links unaffected.
   - **Code**: —
   - **Test**: —
 - **FR-006** `[pending]` — The system MUST open no link but through its adapter, leaving whether a peer may link at all to the network layer's admission.
-  - **Standard**: [LIT-LYNX] (clause not verified)
+  - **Standard**: [LIT-CYGNUS] (clause not verified)
   - **Code**: —
   - **Test**: —
 - **FR-007** `[pending]` — The system MUST keep one link per member: when a second link to the same member opens, keep the one the greater key dialed and close the other as a duplicate; and close a link whose peer key is the member's own.
@@ -222,8 +222,8 @@ see each link close, naming the cause, and the other links unaffected.
   - **Standard**: —
   - **Code**: —
   - **Test**: —
-- **FR-012** `[pending]` — The system MUST offer lynx's adapter: links on lynx connections, each admitted by lynx, under the protocol name the application gives — lynx's members' protocol when it gives none —, naming the peer by the key lynx proved; addresses that are lynx's means of dialing a key; and the round-trip time and the class of path lynx gives.
-  - **Standard**: [LIT-LYNX] · [LIT-IROH] (clause not verified)
+- **FR-012** `[pending]` — The system MUST offer cygnus's adapter: links on cygnus connections, each admitted by cygnus, under the protocol name the application gives — cygnus's members' protocol when it gives none —, naming the peer by the key cygnus proved; addresses that are cygnus's means of dialing a key; and the round-trip time and the class of path cygnus gives.
+  - **Standard**: [LIT-CYGNUS] · [LIT-IROH] (clause not verified)
   - **Code**: —
   - **Test**: —
 - **FR-013** `[pending]` — The system MUST run each group a member belongs to as its own core, under its own identifier, a link belonging to one group and carrying no other group's messages.
@@ -237,14 +237,14 @@ see each link close, naming the cause, and the other links unaffected.
 
 ### The contract
 
-| Capability | Required | What egregor does without it |
+| Capability | Required | What egregora does without it |
 |---|---|---|
 | The peer named by the Ed25519 key the network layer proved | yes | — |
 | Confidentiality and integrity of everything the link carries | yes | — |
 | Whole messages, delivered reliably and in order, both ways | yes | — |
 | An event when a link opens, and when it closes with its reason | yes | — |
 | Dialing an address the adapter wrote | yes | — |
-| Independent streams, each with its priority | no | sends every message on one stream, in the order egregor gives them |
+| Independent streams, each with its priority | no | sends every message on one stream, in the order egregora gives them |
 | A smoothed round-trip time per link | no | measures one from its own messages |
 | The class of a path — local, direct or relayed | no | gives every path the same cost |
 | The state of the host's network interfaces | no | does not freeze its watch when the host loses every interface, and says so |
@@ -262,18 +262,18 @@ see each link close, naming the cause, and the other links unaffected.
 ### Key Entities
 
 - **Link**: a connection to another member that keeps the contract, in one group.
-- **Adapter**: what fits a network layer to the contract; lynx's and the simulated network's are
+- **Adapter**: what fits a network layer to the contract; cygnus's and the simulated network's are
   shipped.
 - **Capability**: something a link gives, required or optional.
 - **Address**: bytes an adapter wrote, by which it dials a member.
 - **Hello**: the first message each way: the group and the versions.
-- **Group**: the members one egregor joins together, under a 32-byte identifier.
+- **Group**: the members one egregora joins together, under a 32-byte identifier.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: Two members on loopback over lynx open a link and agree on their hellos in under 200 ms
+- **SC-001**: Two members on loopback over cygnus open a link and agree on their hellos in under 200 ms
   on a small board.
 - **SC-002**: Two simulated runs from the same seed give the same events at the same simulated times,
   in 100% of the tests.
@@ -286,12 +286,12 @@ see each link close, naming the cause, and the other links unaffected.
 
 ## Assumptions
 
-- The network layer proves the peer's key and encrypts the link; egregor takes the key it reports as
-  proven. With lynx, admission by its chains and rules decides who may link.
-- lynx's adapter needs a lynx endpoint that serves the protocol name the application gives (lynx's
+- The network layer proves the peer's key and encrypts the link; egregora takes the key it reports as
+  proven. With cygnus, admission by its chains and rules decides who may link.
+- cygnus's adapter needs a cygnus endpoint that serves the protocol name the application gives (cygnus's
   specifications 004 and 007).
 - A network layer that cannot give the required capabilities — plain datagrams among them — does not
-  carry egregor's links; egregor's own beacon, which travels outside a link, is a later domain's.
+  carry egregora's links; egregora's own beacon, which travels outside a link, is a later domain's.
 
 ## Related Documentation
 

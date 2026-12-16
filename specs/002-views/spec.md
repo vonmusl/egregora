@@ -29,7 +29,7 @@ path, which later domains specify.
 | ID | What it governs in this domain |
 |---|---|
 | `LIT-HYPARVIEW` | The active view and the reserve, joining by random walks, neighbour requests by priority |
-| `LIT-IROH-GOSSIP` | A precedent: HyParView over QUIC links, with the periodic shuffles egregor does without |
+| `LIT-IROH-GOSSIP` | A precedent: HyParView over QUIC links, with the periodic shuffles egregora does without |
 | `NIST-800-53` | Bounds on what a peer can make a member do, error handling |
 
 ## User Scenarios & Testing *(mandatory)*

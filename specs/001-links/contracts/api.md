@@ -1,9 +1,9 @@
-# Contract: egregor's Public Interface, Step 0.1
+# Contract: egregora's Public Interface, Step 0.1
 
 **Specifications**: [001-links](../spec.md), [002-views](../../002-views/spec.md) · **Data model**:
 [data-model.md](../data-model.md)
 
-What an application — and an adapter's author — sees of the crate `egregor`. No third-party type
+What an application — and an adapter's author — sees of the crate `egregora`. No third-party type
 appears in any signature (Principle XII). Signatures are indicative; names and shapes are binding.
 
 ## The adapter interface (001 FR-004) — what the adapter over cygnus (feature `cygnus`) implements, and any other

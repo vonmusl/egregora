@@ -1,9 +1,9 @@
-# Contract: egregor's Protocol, Version 1
+# Contract: egregora's Protocol, Version 1
 
 **Specifications**: [001-links](../spec.md) FR-008 to FR-010, [002-views](../../002-views/spec.md) ·
 **Research**: [R5](../research.md)
 
-Every message on a link is one definite CBOR array (RFC 8949 §4.2.1), written by egregor's own encoder
+Every message on a link is one definite CBOR array (RFC 8949 §4.2.1), written by egregora's own encoder
 in the shortest form, at most 64 KiB. The decoder takes only what the encoder writes, and refuses —
 closing the link as `Malformed`, naming the message type — any non-shortest head, indefinite length,
 major type other than an unsigned integer, a byte string or an array, wrong item count, unknown type,

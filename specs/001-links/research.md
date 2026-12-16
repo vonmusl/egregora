@@ -3,40 +3,41 @@
 **Feature**: `feature/001-links-and-views` · **Plan**: [plan.md](plan.md)
 
 Each decision answers a question of the plan's questionnaire, with why, and what else was weighed.
-Where lynx has already decided the same question, egregor follows it ([LIT-LYNX]).
+Where cygnus has already decided the same question, egregora follows it ([LIT-CYGNUS]).
 
 ---
 
-## R1 — Where lynx's adapter can live
+## R1 — Where cygnus's adapter can live
 
-- **Finding**: lynx's adapter needs `lynx-core`: its admitted connections and its dial. `lynx-core`
-  builds only against lynx's patched iroh, which lynx applies with `[patch.crates-io]` in its own
-  workspace — a patch that takes effect only in the workspace that declares it. A `lynx-core` taken
-  from crates.io would build against iroh as released, and fail; egregor takes nothing from a git URL
-  or a path outside its repository (Principle XIV). So an adapter inside egregor that depends on
-  `lynx-core` cannot be built, while the patches stay in lynx.
-- **Decision** (maintainer, 2026-12-16 — question 1): the adapter lives in egregor, as Principle III
-  says. lynx drops its iroh patches and builds on iroh as released, and — renamed cygnus, the name
-  `lynx-core` being another project's on crates.io — publishes its core as `cygnus-core`. egregor's
+- **Finding**: cygnus's adapter needs `cygnus-core`: its admitted connections and its dial. `cygnus-core`
+  builds only against cygnus's patched iroh, which cygnus applies with `[patch.crates-io]` in its own
+  workspace — a patch that takes effect only in the workspace that declares it. A `cygnus-core` taken
+  from crates.io would build against iroh as released, and fail; egregora takes nothing from a git URL
+  or a path outside its repository (Principle XIV). So an adapter inside egregora that depends on
+  `cygnus-core` cannot be built, while the patches stay in cygnus.
+- **Decision** (maintainer, 2026-12-16 — question 1): the adapter lives in egregora, as Principle III
+  says. The network layer drops its iroh patches and builds on iroh as released, and — renamed from
+  lynx to cygnus, `lynx-core` being another project's on crates.io — publishes its core as
+  `cygnus-core`. egregora's
   adapter, a module behind the feature `cygnus` (on by default, opt-out), takes `cygnus-core` from
   crates.io and implements the adapter interface (FR-004); `cygnus-core` depends on nothing of
-  egregor's.
-- **Alternatives**: the adapter in lynx's workspace, over egregor from crates.io — proposed, and
-  declined by the maintainer; an iroh adapter in egregor that lynx feeds — `lynx-core` hands its own
+  egregora's.
+- **Alternatives**: the adapter in cygnus's workspace, over egregora from crates.io — proposed, and
+  declined by the maintainer; an iroh adapter in egregora that cygnus feeds — `cygnus-core` hands its own
   connection type, not iroh's; a git dependency — forbidden in both repositories.
 - **Consequence**: the adapter's tasks wait for `cygnus-core` on crates.io; FR-012 and SC-001 stay
   pending until then, and nothing else of step 0.1 waits for them.
 
 ## R2 — One crate, modules inside
 
-- **Decision**: a Cargo workspace with one crate, `crates/egregor`. Modules: `contract` (capabilities,
+- **Decision**: a Cargo workspace with one crate, `crates/egregora`. Modules: `contract` (capabilities,
   addresses, link events and actions, the adapter interface), `wire` (messages and their encoding),
   `core` (one group's state machine: links, hello, bounds, views), `views` (the active view and the
   reserve), `random` (the randomness interface and the system's), `sim` (the simulated network),
   `runtime` (the driver on tokio). Features: `tokio` (the driver), `os-random` (randomness from the
   operating system) and `cygnus` (the adapter over cygnus's connections, R1), on by default; `sim`
   always built, for applications test on it too.
-- **Why**: lynx's own shape — one crate, features for what can be turned off.
+- **Why**: cygnus's own shape — one crate, features for what can be turned off.
 
 ## R3 — A core with no input or output
 
@@ -54,8 +55,8 @@ Where lynx has already decided the same question, egregor follows it ([LIT-LYNX]
 
 ## R4 — Randomness
 
-- **Decision**: the core draws from a `Random` interface given when a group starts, as lynx's
-  `lynx-core` does. `OsRandom` (feature `os-random`, `getrandom` 0.4 — lynx's) draws from the operating
+- **Decision**: the core draws from a `Random` interface given when a group starts, as cygnus's
+  `cygnus-core` does. `OsRandom` (feature `os-random`, `getrandom` 0.4 — cygnus's) draws from the operating
   system; the simulation gives a seeded generator of its own (xoshiro256\*\*), so a seed gives the same
   run.
 - **Why**: a predictable draw — always the first of a list — can be steered by whoever knows the rule,
@@ -63,8 +64,8 @@ Where lynx has already decided the same question, egregor follows it ([LIT-LYNX]
 
 ## R5 — The wire: typed messages, our own encoding
 
-- **Decision**: every message is a value of an enum `wire::Message`, with egregor's protocol version,
-  encoded as a definite CBOR array (RFC 8949 §4.2.1) by egregor's own code for the one subset it uses:
+- **Decision**: every message is a value of an enum `wire::Message`, with egregora's protocol version,
+  encoded as a definite CBOR array (RFC 8949 §4.2.1) by egregora's own code for the one subset it uses:
   unsigned integers, byte strings and arrays. The decoder refuses any non-shortest head, indefinite
   length, other major type, wrong count or trailing byte, and is never handed more than 64 KiB.
 - **Messages of 0.1**: `Hello { group, versions }`, `Join { member }`, `ForwardJoin { member, ttl }`,
@@ -82,7 +83,7 @@ Where lynx has already decided the same question, egregor follows it ([LIT-LYNX]
   its core, feeds it the adapter's events and the timers' firings (`tokio::time`), and carries out its
   outputs. Before a group starts, the driver checks the adapter's capabilities against *The contract*
   and refuses one that lacks a required capability, naming each (FR-002).
-- **Why**: the interface is what lynx's adapter will implement (R1); a channel of events keeps the
+- **Why**: the interface is what cygnus's adapter will implement (R1); a channel of events keeps the
   adapter's tasks apart from the core's.
 - **Alternatives**: callbacks into the core — the core would run on the adapter's tasks.
 
@@ -114,12 +115,12 @@ Where lynx has already decided the same question, egregor follows it ([LIT-LYNX]
 
 | Crate | For | Reason | Audit |
 |---|---|---|---|
-| `tokio` 1.48 (`rt`, `sync`, `time`, `macros`), feature `tokio` | the driver | simplicity; lynx's runtime | — |
-| `getrandom` 0.4, feature `os-random` | randomness from the system | reliability; lynx's | — |
-| `thiserror` 2 | every module's errors | simplicity; lynx's | — |
+| `tokio` 1.48 (`rt`, `sync`, `time`, `macros`), feature `tokio` | the driver | simplicity; cygnus's runtime | — |
+| `getrandom` 0.4, feature `os-random` | randomness from the system | reliability; cygnus's | — |
+| `thiserror` 2 | every module's errors | simplicity; cygnus's | — |
 | `cygnus-core`, feature `cygnus` | the adapter over cygnus's admitted connections (R1) | the default network layer (Principle III) | its own constitution's |
 
-No cryptography in this step: the network layer proves keys and encrypts links; egregor's own
+No cryptography in this step: the network layer proves keys and encrypts links; egregora's own
 signatures arrive with step 0.2.
 
 ## R11 — Tests and contracts
@@ -127,4 +128,4 @@ signatures arrive with step 0.2.
 - Every scenario of both domains runs on the simulated network, from seeds the tests name.
 - The contracts `cargo-deps.sh` (the closed list above, and a ceiling on locked packages, measured
   after the first build) and `wrapped-libraries.sh` (tokio named only in `runtime`, getrandom only in
-  `random`), ported from lynx.
+  `random`), ported from cygnus.

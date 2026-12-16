@@ -4,56 +4,56 @@
 [`specs/002-views`](../002-views/spec.md)
 
 **Input**: every `[pending]` requirement of `specs/001-links` (FR-001 to FR-014) and `specs/002-views`
-(FR-001 to FR-011) — egregor's step 0.1. This domain is the feature's main one, and holds its
+(FR-001 to FR-011) — egregora's step 0.1. This domain is the feature's main one, and holds its
 documents.
 
 ## Summary
 
-egregor's first step is the ground every later one stands on: a core with no input or output, the
+egregora's first step is the ground every later one stands on: a core with no input or output, the
 contract a network layer keeps and the interface its adapter implements, typed messages in a
 canonical encoding with their bounds, the hello that keeps groups apart, one link per member, the
 views — a few neighbours chosen by each other and a reserve, changing only on events — and a
 simulated network, deterministic from a seed, on which all of it is proven. A driver on tokio runs a
-group's core over a real adapter. The first adapter, over lynx's connections, lives in egregor as the
-constitution says, behind a feature; it builds once lynx — renamed cygnus, on stock iroh — publishes
-its core on crates.io as `cygnus-core` (question 1).
+group's core over a real adapter. The first adapter, over cygnus's connections, lives in egregora as the
+constitution says, behind a feature; it builds once cygnus — the network layer once named lynx, now
+on stock iroh — publishes its core on crates.io as `cygnus-core` (question 1).
 
 ## Questionnaire of design decisions
 
 Under the maintainer's standing rule of 2026-12-16, each question is answered first from the designs
-the maintainer pointed to and from lynx's principles, which come first; only what those leave open
+the maintainer pointed to and from cygnus's principles, which come first; only what those leave open
 goes to the maintainer, and no code is written before the answers.
 
 | # | Question | Answer | From |
 |---|---|---|---|
-| 1 | Where does lynx's adapter live, when `lynx-core` builds only with lynx's patched iroh and egregor takes nothing but crates.io? | **In egregor** (maintainer, 2026-12-16): lynx drops its iroh patches for stock iroh and, renamed cygnus, publishes its core as `cygnus-core`; egregor's adapter takes it from crates.io, behind the feature `cygnus` | R1 |
-| 2 | One crate or several? | One crate, `egregor`, of modules, with the `tokio` and `os-random` features | R2 |
+| 1 | Where does the adapter over the network layer live, when its core builds only with its patched iroh and egregora takes nothing but crates.io? | **In egregora** (maintainer, 2026-12-16): the network layer, once lynx and now cygnus, drops its iroh patches for stock iroh and publishes its core as `cygnus-core`; egregora's adapter takes it from crates.io, behind the feature `cygnus` | R1 |
+| 2 | One crate or several? | One crate, `egregora`, of modules, with the `tokio` and `os-random` features | R2 |
 | 3 | What does the core take in and give out? | Link events, messages, timers, the time and the application's calls in; sends, dials, closes, timers and events out | R3 |
 | 4 | Where do random choices come from? | A `Random` interface: the system's by default, a seeded one in the simulation | R4 |
-| 5 | Which encoding? | egregor's own code for the CBOR subset its messages use, strict decoding | R5 |
+| 5 | Which encoding? | egregora's own code for the CBOR subset its messages use, strict decoding | R5 |
 | 6 | What does an adapter implement? | Capabilities, dial, send, close; its events on a bounded channel | R6 |
 | 7 | How is the network simulated? | A discrete-event queue, no clock, no task, one seed | R7 |
 | 8 | Which view sizes? | 8 neighbours, 32 in reserve | R9 |
 
 ## Technical Context
 
-**Crates affected**: `egregor` (new, `crates/egregor`), the workspace's first crate.
+**Crates affected**: `egregora` (new, `crates/egregora`), the workspace's first crate.
 
 **New dependencies**: `tokio` 1.48 (feature `tokio`), `getrandom` 0.4 (feature `os-random`),
 `thiserror` 2 — each with its reason in [R10](research.md).
 
-**Wire and disk formats**: egregor's protocol, version 1: the hello and the messages of the views
+**Wire and disk formats**: egregora's protocol, version 1: the hello and the messages of the views
 ([contracts/wire.md](contracts/wire.md)). Nothing older exists; a hello with no version in common
 closes the link, naming both sides' versions. Nothing is stored.
 
-**Cryptography**: none in egregor's own code in this step. The network layer proves each peer's
-Ed25519 key and encrypts each link; egregor takes the key it reports.
+**Cryptography**: none in egregora's own code in this step. The network layer proves each peer's
+Ed25519 key and encrypts each link; egregora takes the key it reports.
 
 **Hosts and networks**: nothing in this step needs a real network: every scenario runs on the
 simulated one. Over cygnus, two members on loopback prove the adapter (SC-001), once `cygnus-core` is
 on crates.io.
 
-**Tests**: unit tests in every module; `crates/egregor/tests/` for the simulated groups of the success
+**Tests**: unit tests in every module; `crates/egregora/tests/` for the simulated groups of the success
 criteria; the contracts `cargo-deps.sh` and `wrapped-libraries.sh`, new; everything in the build
 image with no route out.
 
@@ -66,7 +66,7 @@ specifications' tables.
 
 ## Standards Consulted
 
-`EGREGOR_STANDARDS_DIR` is not set on this machine: no clause below was checked against its text. The
+`EGREGORA_STANDARDS_DIR` is not set on this machine: no clause below was checked against its text. The
 maintainer is asked to point it at the standards before implementation.
 
 | ID | Clauses | Text checked | What it decides in this plan |
@@ -97,7 +97,7 @@ on these links and views.
 |---|---|
 | I The overlay, only; rules 4, 8 | pass — no key made, nothing persisted, the core opens nothing |
 | II Fail closed | pass — a missing capability, a missing key, another group, no common version, a broken message: each closes or refuses |
-| III Any network layer, one contract; rule 6 | pass — the contract and interface are egregor's, and so is the first adapter, over cygnus, behind a feature |
+| III Any network layer, one contract; rule 6 | pass — the contract and interface are egregora's, and so is the first adapter, over cygnus, behind a feature |
 | IV Only members are heard; rule 5 | pass — only links the network layer proved; nothing relayed in this step |
 | V Said once | not touched — step 0.2 |
 | VI The group stays awake | not touched — step 0.3; the views take the links' closings as events |
@@ -109,7 +109,7 @@ on these links and views.
 | XII Opaque library, typed protocol | pass — every message typed and versioned; tokio and getrandom named only in their modules |
 | XIII Explicit errors | pass — one error type per module |
 | XIV Distrust of packages | pass — three direct dependencies; a lock ceiling |
-| XV Standards complied with; rule 19 | pass, with every clause marked not verified until `EGREGOR_STANDARDS_DIR` is set |
+| XV Standards complied with; rule 19 | pass, with every clause marked not verified until `EGREGORA_STANDARDS_DIR` is set |
 | XVI Event-driven | pass — views change on events; the hello's deadline and the redial wait are the only timers |
 | Rules 9–13 (code shape) | pass by review, at every task |
 | Rules 16, 25, 26 (tests and builds) | pass — throwaway keys, the build image, incremental builds, no route out |
@@ -121,8 +121,8 @@ plan closes every one, FR-012 of `specs/001-links` by its amendment if question 
 
 | Specification | Requirement | What the code does today | Does this plan fix it? |
 |---|---|---|---|
-| `specs/001-links/spec.md` | FR-001 to FR-014 | egregor has no code yet | yes; FR-012 per question 1 |
-| `specs/002-views/spec.md` | FR-001 to FR-011 | egregor has no code yet | yes |
+| `specs/001-links/spec.md` | FR-001 to FR-014 | egregora has no code yet | yes; FR-012 per question 1 |
+| `specs/002-views/spec.md` | FR-001 to FR-011 | egregora has no code yet | yes |
 
 ## Standards Deviations Found
 
@@ -159,17 +159,17 @@ specs/001-links/
 
 ```text
 Cargo.toml                               # the workspace: one member, edition 2024, Rust 1.97
-crates/egregor/Cargo.toml
-crates/egregor/src/lib.rs                # the public surface, and nothing else
-crates/egregor/src/contract.rs           # 001: capabilities, addresses, events, the adapter interface
-crates/egregor/src/wire.rs               # 001: the messages and their encoding
-crates/egregor/src/core/mod.rs           # 001: one group's state machine
-crates/egregor/src/core/links.rs         # 001: links, the hello, one link per member, bounds
-crates/egregor/src/views.rs              # 002: the active view and the reserve
-crates/egregor/src/random.rs             # the randomness interface and the system's
-crates/egregor/src/sim/mod.rs            # 001 FR-011: the simulated network
-crates/egregor/src/runtime.rs            # the driver on tokio
-crates/egregor/tests/groups.rs           # the success criteria on simulated groups
+crates/egregora/Cargo.toml
+crates/egregora/src/lib.rs                # the public surface, and nothing else
+crates/egregora/src/contract.rs           # 001: capabilities, addresses, events, the adapter interface
+crates/egregora/src/wire.rs               # 001: the messages and their encoding
+crates/egregora/src/core/mod.rs           # 001: one group's state machine
+crates/egregora/src/core/links.rs         # 001: links, the hello, one link per member, bounds
+crates/egregora/src/views.rs              # 002: the active view and the reserve
+crates/egregora/src/random.rs             # the randomness interface and the system's
+crates/egregora/src/sim/mod.rs            # 001 FR-011: the simulated network
+crates/egregora/src/runtime.rs            # the driver on tokio
+crates/egregora/tests/groups.rs           # the success criteria on simulated groups
 tests/spec_format.rs                     # moves into the crate's tests
 tests/contracts/cargo-deps.sh            # new
 tests/contracts/wrapped-libraries.sh     # new

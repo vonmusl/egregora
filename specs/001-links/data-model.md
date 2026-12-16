@@ -13,7 +13,7 @@ Names are the Rust types the plan introduces; sizes and bounds are the specifica
 |---|---|---|
 | `MemberKey([u8; 32])` | an Ed25519 public key, as the network layer proved it | 32 bytes |
 | `GroupId([u8; 32])` | the group's identifier, given by the application | 32 bytes |
-| `Address(Vec<u8>)` | bytes the adapter wrote; never read by egregor | 256 bytes |
+| `Address(Vec<u8>)` | bytes the adapter wrote; never read by egregora | 256 bytes |
 | `Member { key, address }` | how to reach a member | — |
 | `LinkId(u64)` | the driver's or the simulation's name for one link | — |
 

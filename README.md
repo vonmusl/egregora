@@ -1,4 +1,4 @@
-# egregor
+# egregora
 
 **The network a group of machines makes among themselves — found without a server, heard only by its members, and awake to who is alive.**
 
@@ -6,7 +6,7 @@
 
 - [💡 About](#-about)
 - [🧠 The philosophy](#-the-philosophy)
-- [🎯 Why egregor exists](#-why-egregor-exists)
+- [🎯 Why egregora exists](#-why-egregora-exists)
 - [🕯️ The name](#️-the-name)
 - [🧭 How it works](#-how-it-works)
 - [🗺️ The road to 1.0](#️-the-road-to-10)
@@ -18,19 +18,19 @@
 
 ## 💡 About
 
-🕸️ egregor is an overlay: the network a group of machines builds on top of the links between them. A member finds the others on its local network with a sealed beacon, or from the addresses you give it; keeps links with a few of them as neighbours; and when it publishes a message, the message reaches every member of the group, its body crossing each link once. No server in the middle, no master to elect, no rendezvous to ask — and when a link breaks, the group routes around it and catches up.
+🕸️ egregora is an overlay: the network a group of machines builds on top of the links between them. A member finds the others on its local network with a sealed beacon, or from the addresses you give it; keeps links with a few of them as neighbours; and when it publishes a message, the message reaches every member of the group, its body crossing each link once. No server in the middle, no master to elect, no rendezvous to ask — and when a link breaks, the group routes around it and catches up.
 
 👁️ It is awake to who is alive. Neighbours keep a heartbeat between them; a neighbour gone silent is dialed again before it is suspected, a suspicion is signed and can be answered by the member it names, and only a suspicion nobody answers becomes a death. A member that stops says goodbye.
 
 🔒 Only members are heard. Every link is admitted by the network layer underneath, and every message is signed by the member who wrote it and checked — the signature, and whether its author belongs to the group — before anyone acts on it or passes it on. Nothing is relayed first and checked later. Even the beacon is encrypted: an outsider on your network learns nothing about your group from it.
 
-🔌 It runs on any network layer that authenticates and encrypts its links. [lynx](https://github.com/vonmusl/lynx), my peer-to-peer VPN, is the default; anything else that can say who is on the other end of a link and keep it secret can carry egregor through an adapter. [merkv](https://github.com/vonmusl/merkv), the replicated key-value store, runs on top of it. Together they're one family: **lynx is the chain that admits you, egregor is the group it admits you into, and merkv is that group's memory.**
+🔌 It runs on any network layer that authenticates and encrypts its links. [cygnus](https://github.com/vonmusl/cygnus), my peer-to-peer VPN, is the default; anything else that can say who is on the other end of a link and keep it secret can carry egregora through an adapter. [merkv](https://github.com/vonmusl/merkv), the replicated key-value store, runs on top of it. Together they're one family: **cygnus is the chain that admits you, egregora is the group it admits you into, and merkv is that group's memory.**
 
 ---
 
 ## 🧠 The philosophy
 
-🧠 egregor is built on the same eight beliefs as lynx and merkv, carried over to the network a group makes. Every goal, rule, specification and line of code here answers to them; the [constitution](.specify/memory/constitution.md) states them as tenets T1 to T8.
+🧠 egregora is built on the same eight beliefs as cygnus and merkv, carried over to the network a group makes. Every goal, rule, specification and line of code here answers to them; the [constitution](.specify/memory/constitution.md) states them as tenets T1 to T8.
 
 🏠 **T1 · The group lives on its members' machines.** The network that ties your machines together should be made of their own links — not of a server somebody else runs so they can find each other. The cloud in reverse.
 
@@ -46,11 +46,11 @@
 
 🪶 **T7 · Simple and layered.** A small core with the mechanisms; the network, the way members are found and whom to believe plugged in around it. Simple things stay simple.
 
-🛡️ **T8 · Secure without compromise, and honest.** Every message checked before it is acted on or passed on, nothing readable to an outsider, every limit written down, and whatever egregor doesn't protect said out loud. I'd rather tell you than pretend.
+🛡️ **T8 · Secure without compromise, and honest.** Every message checked before it is acted on or passed on, nothing readable to an outsider, every limit written down, and whatever egregora doesn't protect said out loud. I'd rather tell you than pretend.
 
 ---
 
-## 🎯 Why egregor exists
+## 🎯 Why egregora exists
 
 🎯 Each goal names the beliefs that call for it; the constitution states them as goals G1 to G7.
 
@@ -60,19 +60,19 @@
 | **G2 · Members find each other** | On a local network with no setup, elsewhere from the addresses you give — never through a stranger's server | T1, T2, T3 |
 | **G3 · Only members are heard** | Every link admitted, every author judged and every signature checked before anything is passed on | T2, T3, T8 |
 | **G4 · The group stays awake** | It knows within seconds who is alive, and a member wrongly suspected answers for itself | T5, T6 |
-| **G5 · Any network, any machine** | lynx by default, any authenticated, encrypted network through an adapter, from a server to a small board | T4, T6, T7 |
-| **G6 · A foundation, not a product** | Mechanisms in the library, policies plugged in; merkv and lynx build on it | T4, T7 |
+| **G5 · Any network, any machine** | cygnus by default, any authenticated, encrypted network through an adapter, from a server to a small board | T4, T6, T7 |
+| **G6 · A foundation, not a product** | Mechanisms in the library, policies plugged in; merkv and cygnus build on it | T4, T7 |
 | **G7 · Secure, private and honest by default** | Nothing an outsider can read, not even while members find each other | T8 |
 
 ---
 
 ## 🕯️ The name
 
-🕯️ An **egregore** — *egregor* is its other spelling, and the Russian one, *эгрегор*; in Portuguese it's *egrégora* — is a term of Western esotericism: an entity that arises from the shared thoughts of a group, with a force of its own that acts back on its members. The word is Greek, *egrēgoros*, "wakeful": the Watchers of the Book of Enoch. René Guénon, who preferred to call it a *collective entity*, described it as a force "made up … of the contributions of all its members past and present", greater "as the collectivity is older and is composed of a greater number of members".
+🕯️ An **egregore** — *egrégora* in Portuguese, the form this project takes as its name, without the accent; *egregor*, *эгрегор*, in Russian — is a term of Western esotericism: an entity that arises from the shared thoughts of a group, with a force of its own that acts back on its members. The word is Greek, *egrēgoros*, "wakeful": the Watchers of the Book of Enoch. René Guénon, who preferred to call it a *collective entity*, described it as a force "made up … of the contributions of all its members past and present", greater "as the collectivity is older and is composed of a greater number of members".
 
-🔮 It's a metaphor, the way lynx is a cat — but an exact one. No other word describes this overlay so well:
+🔮 It's a metaphor, the way cygnus is a swan — but an exact one. No other word describes this overlay so well:
 
-| An egregore… | egregor… |
+| An egregore… | egregora… |
 |---|---|
 | is made by its members and owned by none | has no server and no coordinator: it exists while its members run it |
 | is made of every member's contributions, past and present | carries what every member says, and outlives any one of them |
@@ -83,13 +83,13 @@
 | is wakeful — a Watcher | watches who is alive, finds members on the network, notices who left |
 | acts back on its members | tells each member whom to link to and what the group knows |
 
-📖 The whole story — where the word comes from, what it meant to Lévi and to Guénon, why this spelling, and every term egregor uses for its own parts — is in [docs/terminology.md](docs/terminology.md).
+📖 The whole story — where the word comes from, what it meant to Lévi and to Guénon, why this spelling, and every term egregora uses for its own parts — is in [docs/terminology.md](docs/terminology.md).
 
 ---
 
 ## 🧭 How it works
 
-🔌 **Any network, one contract.** egregor never opens a socket of its own for its links: a network adapter gives it links that name the peer by its Ed25519 key, keep what they carry secret and deliver it reliably and in order. lynx's adapter is the default; a link that can't keep the contract is refused.
+🔌 **Any network, one contract.** egregora never opens a socket of its own for its links: a network adapter gives it links that name the peer by its Ed25519 key, keep what they carry secret and deliver it reliably and in order. cygnus's adapter is the default; a link that can't keep the contract is refused.
 
 📡 **Found without a server.** On a local network, a member sends a small beacon to a multicast group: signed with its key, encrypted under the group's key, sent often after a change and rarely when everyone already knows, on a Trickle timer. Whoever hears a member it doesn't know opens a link, and the network layer decides whether to admit it. Elsewhere, members come from the addresses you configure and from the members the group already knows.
 
@@ -99,19 +99,19 @@
 
 💓 **Awake.** Heartbeats between neighbours, a redial before any accusation, signed suspicions a member refutes for itself — SWIM's design, with Lifeguard's patience for a member that is slow itself.
 
-🚦 **Commands before cargo.** Everything egregor carries has a class — commands, latest values, ordered events, payload — and each class waits in its own bounded queue, with its own priority, so a command never sits behind a large payload.
+🚦 **Commands before cargo.** Everything egregora carries has a class — commands, latest values, ordered events, payload — and each class waits in its own bounded queue, with its own priority, so a command never sits behind a large payload.
 
-🔐 **Ed25519, and only Ed25519.** Every signature in egregor is Ed25519, and nothing can choose another. The beacon's cipher is ChaCha20-Poly1305 by default, or AES-256-GCM if you choose it.
+🔐 **Ed25519, and only Ed25519.** Every signature in egregora is Ed25519, and nothing can choose another. The beacon's cipher is ChaCha20-Poly1305 by default, or AES-256-GCM if you choose it.
 
 ---
 
 ## 🗺️ The road to 1.0
 
-🗺️ Version 1 is egregor whole: everything above, specified, implemented and tested. It arrives in steps, each closed before the next begins.
+🗺️ Version 1 is egregora whole: everything above, specified, implemented and tested. It arrives in steps, each closed before the next begins.
 
 | Step | What it brings |
 |---|---|
-| **0.1** | The core and the contract: the typed protocol, link events, a simulated network in memory, lynx's adapter, and the neighbours with their reserve |
+| **0.1** | The core and the contract: the typed protocol, link events, a simulated network in memory, cygnus's adapter, and the neighbours with their reserve |
 | **0.2** | Said once: a tree per origin, each message applied once, checked before it's relayed, repair driven by events |
 | **0.3** | Awake: heartbeats, suspicion and refutation, goodbye, and the watch frozen when the network is gone |
 | **0.4** | Found: the sealed beacon, seed addresses and dialing the members already known |
@@ -123,13 +123,13 @@
 
 ## 🚧 Status
 
-> 🚧 **Nothing is built yet.** This repository holds egregor's constitution, its catalogue of standards, its terminology and its tooling; the first step's domains — links and views — are specified, and the rest follow, one step at a time, through Spec Kit. Running egregor without the standard library, for microcontrollers, is being assessed as a future feature — not promised.
+> 🚧 **Nothing is built yet.** This repository holds egregora's constitution, its catalogue of standards, its terminology and its tooling; the first step's domains — links and views — are specified, and the rest follow, one step at a time, through Spec Kit. Running egregora without the standard library, for microcontrollers, is being assessed as a future feature — not promised.
 
 ---
 
 ## 🛠️ Development
 
-🧪 egregor is developed only through Spec-Driven Development with [Spec Kit](https://github.com/github/spec-kit): every change starts in a specification. [AGENTS.md](AGENTS.md) has the working rules, for people and coding agents alike.
+🧪 egregora is developed only through Spec-Driven Development with [Spec Kit](https://github.com/github/spec-kit): every change starts in a specification. [AGENTS.md](AGENTS.md) has the working rules, for people and coding agents alike.
 
 ```sh
 mise run agent-setup -- <agent>   # Spec Kit's commands for your agent, generated and never tracked
@@ -142,4 +142,4 @@ mise run spec-status              # what the specifications still ask for
 
 ## ⚖️ License
 
-📜 egregor is free software: you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE) and [COPYING](COPYING).
+📜 egregora is free software: you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE) and [COPYING](COPYING).

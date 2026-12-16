@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# egregor — every test: the structural contracts, then the native suites.
+# egregora — every test: the structural contracts, then the native suites.
 #
 #   sh tests/run.sh              everything
 #   sh tests/run.sh contracts    the contracts alone (no podman needed)

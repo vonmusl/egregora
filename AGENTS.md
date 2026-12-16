@@ -36,9 +36,9 @@ It runs the Spec Kit CLI one-off, at the version pinned in `specs/agent-setup.sh
 
 ## What this repository is
 
-**egregor** is an overlay: a library that builds the network a group of machines makes over the links between them. Members find each other on a local network with a sealed beacon, or from configured addresses and the members already known; each keeps links with a few neighbours and a reserve to replace them; a message published once reaches every member, its body crossing each link once along a tree per origin; and the members watch each other, so a dead one is noticed within seconds and a wrongly suspected one refutes the suspicion itself. Every message is signed with Ed25519 by its author, and checked — the signature, and whether the author belongs to the group — before it is acted on or relayed.
+**egregora** is an overlay: a library that builds the network a group of machines makes over the links between them. Members find each other on a local network with a sealed beacon, or from configured addresses and the members already known; each keeps links with a few neighbours and a reserve to replace them; a message published once reaches every member, its body crossing each link once along a tree per origin; and the members watch each other, so a dead one is noticed within seconds and a wrongly suspected one refutes the suspicion itself. Every message is signed with Ed25519 by its author, and checked — the signature, and whether the author belongs to the group — before it is acted on or relayed.
 
-It runs over any network layer that keeps its contract — links that name the peer by its Ed25519 key, keep what they carry secret and deliver it reliably and in order —, through an adapter; lynx is the default, and a simulated network in memory proves every protocol. It shares lynx's philosophy — free software, no trusted third party, the owner's sovereignty —, and merkv replicates its state over it. The name and every term it uses are explained in `docs/terminology.md`.
+It runs over any network layer that keeps its contract — links that name the peer by its Ed25519 key, keep what they carry secret and deliver it reliably and in order —, through an adapter; cygnus is the default, and a simulated network in memory proves every protocol. It shares cygnus's philosophy — free software, no trusted third party, the owner's sovereignty —, and merkv replicates its state over it. The name and every term it uses are explained in `docs/terminology.md`.
 
 There is no code yet: the domains, one specification each, come under `specs/` as they are specified; `README.md` is the introduction; `docs/` has one document per module — the how and the why — and `docs/organization.md` maps every folder and file and holds the rules that cross modules.
 
@@ -82,7 +82,7 @@ The native suites never run on the host: `tests/native.sh` runs them in the buil
 
 ### Everything derives from the philosophy
 
-egregor is built from the top down: the **philosophy** (the constitution's tenets T1–T8, told in prose in `README.md`) → the **goals** (G1–G7, each naming the tenets that motivate it) → the **principles** (each naming the tenets and goals it serves, with its reasoning) → the **specifications** → the **code**. Every layer answers to the one above it:
+egregora is built from the top down: the **philosophy** (the constitution's tenets T1–T8, told in prose in `README.md`) → the **goals** (G1–G7, each naming the tenets that motivate it) → the **principles** (each naming the tenets and goals it serves, with its reasoning) → the **specifications** → the **code**. Every layer answers to the one above it:
 
 - A plan opens by saying which goals its feature serves, and through which tenets; a feature that serves no goal is not planned.
 - A principle enters the constitution only with its reasoning from the philosophy; one whose reasoning no longer holds is changed or removed, by the maintainer.
@@ -100,8 +100,8 @@ egregor is built from the top down: the **philosophy** (the constitution's tenet
 ```markdown
 - **FR-007** `[implemented]` — The system MUST drop, and count, every message whose body exceeds 64 KiB.
   - **Standard**: [NIST-800-53] SI-10
-  - **Code**: `crates/egregor/src/message.rs`
-  - **Test**: `crates/egregor/src/message.rs`
+  - **Code**: `crates/egregora/src/message.rs`
+  - **Test**: `crates/egregora/src/message.rs`
 ```
 
 | Part | Rule |
@@ -148,7 +148,7 @@ The constitution is amended with `/speckit-constitution`, and only by the mainta
 ### Standards
 
 - **Cite only what is in `specs/standards.md`**, by its identifier. A reference that is not there is added to the catalogue first.
-- **The texts are never in a repository.** They are read from `EGREGOR_STANDARDS_DIR`. If the variable is unset or a text is missing, ask the maintainer; never cite a clause from memory as if it had been read.
+- **The texts are never in a repository.** They are read from `EGREGORA_STANDARDS_DIR`. If the variable is unset or a text is missing, ask the maintainer; never cite a clause from memory as if it had been read.
 - **A standards deviation is never decided on your own**: put it to the maintainer with the clause, what the code does (`file:line`) and what compliance would take.
 
 ---
@@ -157,13 +157,13 @@ The constitution is amended with `/speckit-constitution`, and only by the mainta
 
 These are the constitution's hard rules, with the detail an author needs.
 
-- **Ed25519, and only Ed25519, signs** (Principle XI, hard rule 1). Every signature egregor makes or checks is Ed25519; no configuration, feature or plugged-in signer chooses another.
-- **egregor makes no key, persists nothing, and its core opens nothing** (Principle I, hard rule 4). It signs through the signer the application hands it, encrypts the beacon with the group key the owner gives, and receives the member's incarnation from the application, which keeps it across restarts.
+- **Ed25519, and only Ed25519, signs** (Principle XI, hard rule 1). Every signature egregora makes or checks is Ed25519; no configuration, feature or plugged-in signer chooses another.
+- **egregora makes no key, persists nothing, and its core opens nothing** (Principle I, hard rule 4). It signs through the signer the application hands it, encrypts the beacon with the group key the owner gives, and receives the member's incarnation from the application, which keeps it across restarts.
 - **The core does no input or output** (hard rule 8). It takes link events, messages and the time in, and gives messages, dial requests and timers out; the network adapters and the discovery media do the outside world's work, each behind its interface and its feature.
 - **Every link keeps the contract, or is refused** (Principle III, hard rule 6). A link names the peer by its Ed25519 key, is confidential and authenticated, and delivers whole messages reliably and in order; what is optional — several streams, the round-trip time, the class of the path, the interfaces' state — has its fallback written in the specification. Addresses are opaque bytes only the adapter reads.
 - **Nothing unchecked is relayed or delivered** (Principle IV, hard rule 5). A message reaches a neighbour's queue or the application only after its author is judged and its signature checked; a refused message is dropped and counted.
 - **Errors are typed and explicit.** Each module has one error enum (`thiserror`); every failure is a variant. Each message says **what operation failed, on what, why (the cause is carried as the source and shown), and the limit or value involved**. `anyhow` is not a dependency of the library.
-- **Cryptography only through egregor's own modules**, and only with the primitives of Principle XI: Ed25519 for every signature, and for the beacon alone ChaCha20-Poly1305 — the default — or AES-256-GCM, through aws-lc-rs. A nonce never repeats under a key.
+- **Cryptography only through egregora's own modules**, and only with the primitives of Principle XI: Ed25519 for every signature, and for the beacon alone ChaCha20-Poly1305 — the default — or AES-256-GCM, through aws-lc-rs. A nonce never repeats under a key.
 - **No cryptographic implementation is added or replaced without asking the maintainer first**, with its audit status (Principle XI). An unaudited one is an Accepted Deviation of the specification that uses it.
 - **The library wraps what is complex, opaquely** (Principle XII). The network layers, the cryptography and the encoding are each named only inside their own module, and no public signature exposes any of them.
 - **Every input from outside has a bound** (Principle IX): neighbours and reserve, origins tracked, messages and bytes waiting per queue, message and body sizes, beacons heard per sender and per second, suspicions in flight.
@@ -176,7 +176,7 @@ These are the constitution's hard rules, with the detail an author needs.
 ### Security — what every change keeps true
 
 - **A package manager is a security hazard, and every package is distrusted.** Exactly three reasons admit a third-party dependency — **performance, reliability, simplicity** — and only as a significant, written improvement over what our own code would do. The same three questions decide what leaves. No git URL in `Cargo.toml`, and no registry but crates.io.
-- **One build image, and no dependency or build output in it** (hard rule 25). `image/Containerfile` is the build image: a pinned Alpine with its packages and rustup with the pinned Rust. No image runs `cargo fetch` or compiles egregor: builds mount cargo's downloads and the build output from `.build/`, never a named volume.
+- **One build image, and no dependency or build output in it** (hard rule 25). `image/Containerfile` is the build image: a pinned Alpine with its packages and rustup with the pinned Rust. No image runs `cargo fetch` or compiles egregora: builds mount cargo's downloads and the build output from `.build/`, never a named volume.
 - **Every build is incremental, in a container as on the host** (hard rule 26).
 - **Clean up what is no longer used.** At the end of a task at the latest, remove what the task made and no longer uses: test images, superseded tags of the build image, stopped containers, scratch copies and their build folders. Say what was removed. The maintainer's own images and folders are removed only when they ask.
 - **Every image pulled from a registry names its registry and a version** — `docker.io/library/alpine:3.22`, never `alpine:3.22`, `:latest` or `:stable` — and every image the repository builds is `localhost/…`. `tests/contracts/image-pins.sh` reads every `FROM` and every `podman run`, `create`, `pull` and `build --tag` of the scripts.
@@ -203,7 +203,7 @@ Every `README.md` follows one pattern: `# title` (the repository name only); a b
 
 ### Draft first
 
-A PR body is written in English and saved before it is posted, outside this repository, in the `draft-prs/` folder of the workspace that holds this checkout, as `egregor-<branch-with-slashes-as-dashes>.md`.
+A PR body is written in English and saved before it is posted, outside this repository, in the `draft-prs/` folder of the workspace that holds this checkout, as `egregora-<branch-with-slashes-as-dashes>.md`.
 
 ### Review before writing it
 
