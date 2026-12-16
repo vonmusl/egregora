@@ -1,0 +1,38 @@
+# Quickstart: Proving Links and Views
+
+**Plan**: [plan.md](plan.md) · **Contracts**: [api.md](contracts/api.md), [wire.md](contracts/wire.md)
+
+How to see, once the tasks are done, that step 0.1 does what its two specifications ask. Everything
+runs on the simulated network, in the build image, with throwaway keys and no route out.
+
+## Run
+
+```sh
+mise run test          # every contract, then the native suites
+mise run clippy        # warnings as errors
+mise run lint          # ShellCheck
+mise run spec-status   # expect: 25 implemented (or 24, and FR-012 per question 1), 0 deviations
+```
+
+## What each scenario proves
+
+| Scenario | Where | Expected | Proves |
+|---|---|---|---|
+| The same scenario twice from one seed, once from another | `tests/groups.rs` | the two runs from one seed give the same events at the same times | 001 SC-002 |
+| An adapter lacking each required capability in turn; a link with no peer key | `runtime`, `sim` tests | refused, the capability named; the link closed | 001 SC-003 |
+| A thousand members, ten simulated minutes | `tests/groups.rs` | under a minute on a Raspberry Pi 4 | 001 SC-004 |
+| A message over 64 KiB; one with broken bytes | `core::links` tests | that link closed, naming the cause; the others untouched | 001 SC-005 |
+| Hellos of another group; with no version in common; never sent | `core::links` tests | each link closed with its reason | 001 User Story 4 |
+| Every optional capability off | `tests/groups.rs` | the same views as with them on | 001 User Story 5 |
+| Two members dialing each other at once | `core::links` tests | one link stays: the one the greater key dialed | 001 FR-007 |
+| A member joins a group of a hundred through one contact | `tests/groups.rs` | a full active view within two simulated seconds | 002 SC-001 |
+| A thousand members; a fifth leave and as many join over an hour | `tests/groups.rs` | everyone reachable through active links within thirty seconds of the churn stopping | 002 SC-002 |
+| Samples of a settled group | `tests/groups.rs` | every active link held at both ends | 002 SC-003 |
+| Two neighbours cut | `tests/groups.rs` | a full active view again within two simulated seconds | 002 SC-004 |
+| A member leaves | `views` tests | its neighbours replace it at once, and keep it out of their reserves | 002 User Story 5 |
+| A settled group whose active views are full, left alone for a simulated hour | `tests/groups.rs` | no message sent: nothing happens on a timer | 002 FR-006 |
+
+## Over lynx
+
+Two members over lynx on loopback (001 SC-001) are proven where lynx's adapter lives — in lynx, if
+question 1 is answered as proposed.

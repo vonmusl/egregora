@@ -1,0 +1,129 @@
+# Research: Links and Views
+
+**Feature**: `feature/001-links-and-views` · **Plan**: [plan.md](plan.md)
+
+Each decision answers a question of the plan's questionnaire, with why, and what else was weighed.
+Where lynx has already decided the same question, egregor follows it ([LIT-LYNX]).
+
+---
+
+## R1 — Where lynx's adapter can live
+
+- **Finding**: lynx's adapter needs `lynx-core`: its admitted connections and its dial. `lynx-core`
+  builds only against lynx's patched iroh, which lynx applies with `[patch.crates-io]` in its own
+  workspace — a patch that takes effect only in the workspace that declares it. A `lynx-core` taken
+  from crates.io would build against iroh as released, and fail; egregor takes nothing from a git URL
+  or a path outside its repository (Principle XIV). So an adapter inside egregor that depends on
+  `lynx-core` cannot be built, while the patches stay in lynx.
+- **Decision proposed** — **question 1 of the questionnaire, to the maintainer**: lynx's adapter lives
+  in lynx's workspace, as a crate or module of its own that depends on `lynx-core` and on egregor from
+  crates.io, and implements the adapter interface egregor declares (FR-004). egregor ships the contract,
+  the interface, the core, the simulated network and the driver; `lynx-core` still depends on nothing
+  of egregor's. It changes Principle III of egregor's constitution ("its adapter is the first egregor
+  ships") and FR-012 and SC-001 of `specs/001-links`, which move to lynx's specification 014.
+- **Alternatives**: an iroh adapter in egregor that lynx feeds — `lynx-core` hands its own connection
+  type, not iroh's, and egregor would lock iroh's whole tree for an adapter lynx replaces anyway;
+  publishing `lynx-core` on crates.io — impossible while its iroh patches are not upstream; a git
+  dependency — forbidden in both repositories.
+- **Consequence**: lynx's adapter can be built once egregor is published on crates.io, which the
+  maintainer decides when 0.1 closes.
+
+## R2 — One crate, modules inside
+
+- **Decision**: a Cargo workspace with one crate, `crates/egregor`. Modules: `contract` (capabilities,
+  addresses, link events and actions, the adapter interface), `wire` (messages and their encoding),
+  `core` (one group's state machine: links, hello, bounds, views), `views` (the active view and the
+  reserve), `random` (the randomness interface and the system's), `sim` (the simulated network),
+  `runtime` (the driver on tokio). Features: `tokio` (the driver) and `os-random` (randomness from the
+  operating system), on by default; `sim` always built, for applications test on it too.
+- **Why**: lynx's own shape — one crate, features for what can be turned off.
+
+## R3 — A core with no input or output
+
+- **Decision**: `core::Group` is one group's state machine. Inputs: a link opened (its peer's proven
+  key, its address, the capabilities), a message on a link, a link closed with its reason, a dial that
+  failed, a timer that fired, the time — monotonic milliseconds —, and the application's calls (join
+  through contacts, leave, subscribe). Outputs: messages to send on a link, addresses to dial, links to
+  close with a reason, timers to set, and events for the application. A host in several groups runs
+  one `Group` per group (FR-013).
+- **Timers**: only where no event exists (Principle XVI) — the hello's deadline and the wait before
+  dialing a member again. Each is an output, "fire at this instant", that the driver or the simulation
+  carries out.
+- **Why**: the constitution forbids the core input or output; a state machine is what the simulation
+  can run a thousand of, deterministically.
+
+## R4 — Randomness
+
+- **Decision**: the core draws from a `Random` interface given when a group starts, as lynx's
+  `lynx-core` does. `OsRandom` (feature `os-random`, `getrandom` 0.4 — lynx's) draws from the operating
+  system; the simulation gives a seeded generator of its own (xoshiro256\*\*), so a seed gives the same
+  run.
+- **Why**: a predictable draw — always the first of a list — can be steered by whoever knows the rule,
+  and makes members that start together after a power cut all choose alike.
+
+## R5 — The wire: typed messages, our own encoding
+
+- **Decision**: every message is a value of an enum `wire::Message`, with egregor's protocol version,
+  encoded as a definite CBOR array (RFC 8949 §4.2.1) by egregor's own code for the one subset it uses:
+  unsigned integers, byte strings and arrays. The decoder refuses any non-shortest head, indefinite
+  length, other major type, wrong count or trailing byte, and is never handed more than 64 KiB.
+- **Messages of 0.1**: `Hello { group, versions }`, `Join { member }`, `ForwardJoin { member, ttl }`,
+  `Neighbour { priority }`, `NeighbourAnswer { accepted }`, `Disconnect { stay_in_reserve }`, `Goodbye`.
+  A member is its key and its address.
+- **Why**: Principle XII asks for typed messages and one byte string per value; the subset is small
+  enough to read whole, and no package's decoder refuses non-canonical input by itself. merkv makes the
+  same choice for its entries.
+
+## R6 — The adapter interface and the driver
+
+- **Decision**: `contract::Adapter` declares the adapter's capabilities, dials an address, sends a
+  message on a link, and closes a link; it reports what happens through a bounded channel of
+  `contract::LinkEvent` the driver reads. `runtime` (feature `tokio`) runs one task per group that owns
+  its core, feeds it the adapter's events and the timers' firings (`tokio::time`), and carries out its
+  outputs. Before a group starts, the driver checks the adapter's capabilities against *The contract*
+  and refuses one that lacks a required capability, naming each (FR-002).
+- **Why**: the interface is what lynx's adapter will implement (R1); a channel of events keeps the
+  adapter's tasks apart from the core's.
+- **Alternatives**: callbacks into the core — the core would run on the adapter's tasks.
+
+## R7 — The simulated network
+
+- **Decision**: `sim::Network` is a discrete-event simulation: a queue of events by simulated time and
+  then by order of insertion; every member a `core::Group`; links with a delay the test sets, cut and
+  partitions applied as events; each capability declared or withheld per network; one seeded generator
+  for every draw — the network's and every member's. It never reads a clock and never spawns a task.
+  It keeps the contract: a link names its peer's key, delivers whole messages in order, and reports
+  opening and closing with the reason.
+- **Why**: FR-011 and SC-002 ask for the same run from the same seed; a thousand members for ten
+  simulated minutes in under a minute on a small board (SC-004) needs no threads and no clock.
+
+## R8 — Bounds that need no timer
+
+- **Decision**: a link's rate (64 messages a second, bursts of 64) is a token bucket refilled from the
+  time each message brings in, not from a timer; a message's size is checked from its length, before a
+  byte of it is decoded.
+
+## R9 — The views, as 002-views specifies them
+
+- **Decision**: 8 neighbours and 32 in reserve by default; joins by random walks of 6 and 3 hops;
+  a request with high priority only while the active view is empty and no other request of the member
+  awaits an answer; the reserve dialed while the active view has room, each member after its wait — 1 s,
+  doubling to 60 s, dropped after 5 failures in a row; nothing sent on a timer.
+
+## R10 — Dependencies
+
+| Crate | For | Reason | Audit |
+|---|---|---|---|
+| `tokio` 1.48 (`rt`, `sync`, `time`, `macros`), feature `tokio` | the driver | simplicity; lynx's runtime | — |
+| `getrandom` 0.4, feature `os-random` | randomness from the system | reliability; lynx's | — |
+| `thiserror` 2 | every module's errors | simplicity; lynx's | — |
+
+No cryptography in this step: the network layer proves keys and encrypts links; egregor's own
+signatures arrive with step 0.2.
+
+## R11 — Tests and contracts
+
+- Every scenario of both domains runs on the simulated network, from seeds the tests name.
+- The contracts `cargo-deps.sh` (the closed list above, and a ceiling on locked packages, measured
+  after the first build) and `wrapped-libraries.sh` (tokio named only in `runtime`, getrandom only in
+  `random`), ported from lynx.
