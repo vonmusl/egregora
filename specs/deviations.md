@@ -18,3 +18,4 @@
 
 | Specification | Requirement | What the specification requires | What the code does today | Why it is open |
 |---|---|---|---|---|
+| `001-links` | FR-012 | cygnus's adapter | No adapter for cygnus; any network layer fits through the contract | cygnus-core is not on crates.io yet, and egregora takes its dependencies from crates.io only (Principle XIV); closes once it is published (tasks T037–T040 of 001-links-and-views) |

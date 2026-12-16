@@ -93,7 +93,7 @@
 
 📡 **Found without a server.** On a local network, a member sends a small beacon to a multicast group: signed with its key, encrypted under the group's key, sent often after a change and rarely when everyone already knows, on a Trickle timer. Whoever hears a member it doesn't know opens a link, and the network layer decides whether to admit it. Elsewhere, members come from the addresses you configure and from the members the group already knows.
 
-🤝 **A few neighbours, many in reserve.** Every member keeps links with a small, active set of neighbours, chosen by each other, and a larger reserve of addresses for when one fails — HyParView's design.
+🤝 **A few neighbours, many in reserve.** Every member keeps links with a small, active set of neighbours, chosen by each other, and a larger reserve of addresses for when one fails — HyParView's design, kept by events alone: there is no periodic shuffle, and a settled group sends nothing.
 
 🌳 **A tree per origin.** A message's body travels eagerly along a tree, and every other link hears only its name and asks for the body if the tree fails it — PlumTree's design, with a tree for each member that publishes. Each message is applied once, however many paths bring it, and every message is checked before it's relayed.
 
@@ -123,7 +123,7 @@
 
 ## 🚧 Status
 
-> 🚧 **Nothing is built yet.** This repository holds egregora's constitution, its catalogue of standards, its terminology and its tooling; the domains are being specified next, one step at a time, through Spec Kit. Running egregora without the standard library, for microcontrollers, is being assessed as a future feature — not promised.
+> 🚧 **0.1 is built: links and views.** The contract and its typed protocol, the hello and the bounds of every link, one host in many groups, the neighbours with their reserve, the driver on tokio, and a simulated network that runs a thousand members for ten minutes in seconds — specified, implemented and tested. cygnus's adapter waits for cygnus-core to be on crates.io; until then, any network layer fits through the contract. Messages reaching the whole group is 0.2. Running egregora without the standard library, for microcontrollers, is being assessed as a future feature — not promised.
 
 ---
 
