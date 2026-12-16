@@ -105,7 +105,7 @@
 
   - **FR-NNN** `[state]` — The system MUST [verifiable capability].
     - **Standard**: [ID] §clause · [ID] §clause (clause not verified)
-    - **Code**: `crates/egregor/src/path/to/file.rs`, `crates/egregor/src/other.rs`
+    - **Code**: `crates/egregora/src/path/to/file.rs`, `crates/egregora/src/other.rs`
     - **Test**: `tests/contracts/file.sh`
 
   STATE, exactly one of:
@@ -132,7 +132,7 @@
 
 - **FR-001** `[implemented]` — The system MUST [verifiable capability].
   - **Standard**: [ID] §clause
-  - **Code**: `crates/egregor/src/path/to/file.rs`
+  - **Code**: `crates/egregora/src/path/to/file.rs`
   - **Test**: `tests/contracts/file.sh`
 - **FR-002** `[pending]` — The system MUST [capability that does not exist yet].
   - **Standard**: [ID] §clause (clause not verified)
@@ -140,7 +140,7 @@
   - **Test**: —
 - **FR-003** `[field validation]` — The system MUST [capability only a real network confirms].
   - **Standard**: —
-  - **Code**: `crates/egregor/src/path/to/file.rs`
+  - **Code**: `crates/egregora/src/path/to/file.rs`
   - **Test**: no test
 
 *How to mark what is not clear (at most three per specification):*

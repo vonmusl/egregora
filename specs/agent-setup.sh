@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# egregor — set this checkout up for ONE coding agent: Spec Kit, generated.
+# egregora — set this checkout up for ONE coding agent: Spec Kit, generated.
 #
 # Development here is agent-agnostic, and git tracks nothing that Spec Kit
 # generates. Spec Kit renders its whole scaffold for the agent in use — the

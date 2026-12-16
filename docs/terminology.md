@@ -1,6 +1,6 @@
 # Terminology
 
-**Where egregor's name comes from, why it fits the overlay so closely, and the words egregor uses for its own parts.**
+**Where egregora's name comes from, why it fits the overlay so closely, and the words egregora uses for its own parts.**
 
 ## 📚 Contents
 
@@ -8,7 +8,7 @@
 - [✍️ Why this spelling](#️-why-this-spelling)
 - [🔍 Why the name fits](#-why-the-name-fits)
 - [⛓️ The chain, the group and the memory](#️-the-chain-the-group-and-the-memory)
-- [📖 The words egregor uses](#-the-words-egregor-uses)
+- [📖 The words egregora uses](#-the-words-egregora-uses)
 - [📚 Sources](#-sources)
 
 ---
@@ -25,15 +25,15 @@
 
 ## ✍️ Why this spelling
 
-✍️ **egregor** is the egregore's other spelling in English, and the one Russian uses, *эгрегор*; Portuguese says *egrégora*, French *égrégore*. It is the word itself, one letter shorter, and it was free: no crate on crates.io and no project in the way. No other word has the same meaning — *thoughtform* can be one person's, *group mind* has no force of its own, *godform* is always a deity, a Roman *genius* existed before the group it guarded —, so the name is the concept, unchanged.
+✍️ **egregora** is the egregore in Portuguese, *egrégora*, written without its accent; Russian says *egregor*, *эгрегор*, and French *égrégore*. It is the word itself, and it was free: no crate on crates.io and no project in the way. No other word has the same meaning — *thoughtform* can be one person's, *group mind* has no force of its own, *godform* is always a deity, a Roman *genius* existed before the group it guarded —, so the name is the concept, unchanged.
 
 ---
 
 ## 🔍 Why the name fits
 
-🔍 egregor is an overlay: the network a group of machines builds over the links between them. Each trait of an egregore is a trait the overlay is built to have, and each is a principle of the [constitution](../.specify/memory/constitution.md).
+🔍 egregora is an overlay: the network a group of machines builds over the links between them. Each trait of an egregore is a trait the overlay is built to have, and each is a principle of the [constitution](../.specify/memory/constitution.md).
 
-| An egregore… | egregor… | Principle |
+| An egregore… | egregora… | Principle |
 |---|---|---|
 | is made by its members, and owned by none | has no server and no coordinator; it exists while its members run it, and stops when the last one leaves | I, VII, X |
 | is made of the contributions of all its members, past and present | carries what every member says, and the group it forms outlives any one of them | V |
@@ -44,37 +44,37 @@
 | is wakeful — a Watcher | watches who is alive, finds members on the network, and notices who left | VI, VII |
 | acts back on its members | tells each member whom to link to, who is alive and what the group has said | XVI |
 
-🌐 **Made by its members.** No member of egregor is special. There is no server to start first and no master to elect: the overlay is the sum of the links its members keep, and it exists exactly as long as they run it — which is what lynx's philosophy asks of every part of the family.
+🌐 **Made by its members.** No member of egregora is special. There is no server to start first and no master to elect: the overlay is the sum of the links its members keep, and it exists exactly as long as they run it — which is what cygnus's philosophy asks of every part of the family.
 
 📈 **Stronger as it grows.** Every member adds links and a place in other members' reserves; a message has more paths, and a member that fails leaves the others connected. Losing one member of a large group changes nothing anyone notices.
 
 🗣️ **Addressed as a whole.** A member does not send a message to every other member, one by one: it publishes once, to the group, and the group carries it — along a tree for the body, by name everywhere else. That is the egregore's prayer, which goes to the collective and through it to everyone.
 
-🚪 **Deaf to outsiders.** In that reading of Guénon, an outsider's prayer has no effect; neither does a message from anyone the group did not admit. The network layer refuses the link, and egregor checks every author, not only the neighbour that delivered the message.
+🚪 **Deaf to outsiders.** In that reading of Guénon, an outsider's prayer has no effect; neither does a message from anyone the group did not admit. The network layer refuses the link, and egregora checks every author, not only the neighbour that delivered the message.
 
-👁️ **Wakeful.** The Watchers stay awake, and so does egregor: heartbeats between neighbours, suspicions a member answers for itself, a goodbye when a member leaves — and, on a local network, a beacon that lets the group notice a member that just arrived.
+👁️ **Wakeful.** The Watchers stay awake, and so does egregora: heartbeats between neighbours, suspicions a member answers for itself, a goodbye when a member leaves — and, on a local network, a beacon that lets the group notice a member that just arrived.
 
 ---
 
 ## ⛓️ The chain, the group and the memory
 
-⛓️ Guénon also held that one enters a tradition only through an **unbroken chain** of transmission back to its origin. lynx admits a machine the same way: by a chain of keys, each signed by the one above, back to the network's root. The three projects fit together along that line: **lynx is the chain that admits you, egregor is the group it admits you into, and merkv is that group's memory** — the state its members share, signed and kept by all of them.
+⛓️ Guénon also held that one enters a tradition only through an **unbroken chain** of transmission back to its origin. cygnus admits a machine the same way: by a chain of keys, each signed by the one above, back to the network's root. The three projects fit together along that line: **cygnus is the chain that admits you, egregora is the group it admits you into, and merkv is that group's memory** — the state its members share, signed and kept by all of them.
 
 ---
 
-## 📖 The words egregor uses
+## 📖 The words egregora uses
 
 📖 The specifications use these words, each with this meaning and no other.
 
 | Term | Meaning |
 |---|---|
-| **group** | The members one egregor joins together. A group reaches only its own members |
+| **group** | The members one egregora joins together. A group reaches only its own members |
 | **member** | A machine in the group, named by its Ed25519 public key |
-| **network layer** | What gives egregor its links — lynx by default, anything else through an adapter |
+| **network layer** | What gives egregora its links — cygnus by default, anything else through an adapter |
 | **adapter** | The code that fits a network layer to the contract |
-| **contract** | What a link must give egregor, and what it may give: Principle III of the constitution |
+| **contract** | What a link must give egregora, and what it may give: Principle III of the constitution |
 | **link** | An authenticated, encrypted, reliable connection between two members, given by the network layer |
-| **neighbour** | A member egregor keeps a link with, in its active view |
+| **neighbour** | A member egregora keeps a link with, in its active view |
 | **active view** | The few neighbours a member keeps links with, chosen by each other |
 | **reserve** | The addresses a member keeps to replace a neighbour that fails |
 | **judge** | The application's answer to one question: is this key a member of the group? |
@@ -88,7 +88,7 @@
 | **group key** | The key the owner gives, under which the beacon is encrypted |
 | **seed** | An address the owner configures, to find members where no beacon reaches |
 | **discovery** | Any way of finding members: the beacon, seeds, or the members the group already knows |
-| **watch** | egregor's detection of who is alive |
+| **watch** | egregora's detection of who is alive |
 | **heartbeat** | The small message neighbours exchange to show they are alive |
 | **suspicion** | A signed statement that a member may be dead, which the member can refute |
 | **refutation** | A member's answer to a suspicion: a new incarnation, signed by its own key |
