@@ -1,0 +1,299 @@
+# Specification: Links
+
+**Domain**: `001-links`
+
+## Purpose and Scope
+
+egregor runs over any network layer that keeps one **contract**, reached through an **adapter**. A
+**link** is what the contract gives: a connection between two members that names the peer by the
+Ed25519 key the network layer proved, keeps what it carries secret and intact, and delivers whole
+messages reliably and in order, both ways. The adapter tells egregor's core when a link opens and
+when it closes, carries its messages, and dials the addresses the core asks it to; the core does no
+input or output of its own. egregor ships two adapters: lynx's, the default, and a **simulated
+network** in memory, on which every protocol of egregor is proven. A network layer that cannot keep
+the contract does not carry egregor.
+
+Every link opens with a **hello** each way: the group it is for and the versions of egregor's protocol
+each end speaks. A link for another group, or with no version in common, closes. After the hello, a
+link carries egregor's messages, each a value of a type egregor declares, encoded canonically and
+bounded in size.
+
+**In scope**: the contract — what a link must give, what it may give, and what egregor does without
+the latter —; the adapter interface; link events; dialing, and opaque addresses; the core, which takes
+events in and gives actions out; one link per member; the hello; messages, their encoding and their
+bounds; the simulated network; lynx's adapter; several groups on one host; the errors.
+
+**Out of scope**: whom a member keeps links with (`specs/002-views`); whether a peer may link at all,
+which is the network layer's admission; carrying a message to every member, watching who is alive,
+finding members, and delivery classes, which later domains specify.
+
+## Normative References
+
+| ID | What it governs in this domain |
+|---|---|
+| `LIT-MEMBERLIST` | A membership library reached through a transport interface, as egregor reaches its network layers |
+| `LIT-LIBP2P` | Connections upgraded to authenticated, encrypted, multiplexed links before a protocol runs on them |
+| `RFC-9000` | Independent streams within one connection, which a link may give |
+| `RFC-9002` | The smoothed round-trip time a link may give |
+| `LIT-LYNX` | The default network layer, and its admitted connections |
+| `LIT-IROH` | The transport under lynx's connections |
+| `RFC-8032` | The Ed25519 key that names a link's peer |
+| `RFC-8949` | The deterministic encoding of every message |
+| `NIST-800-53` | Bounds on what a peer can make a member do, input validation, error handling |
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Two members link over lynx (Priority: P1)
+
+Two hosts, members of the same lynx network, each run egregor with lynx's adapter. One dials the
+other; the link opens, each end knows the other's key as lynx proved it, and the hellos agree on the
+group and a version.
+
+**Why this priority**: lynx is egregor's default network layer; a member that cannot link over it
+cannot take part in a group.
+
+**Independent Test**: start two lynx endpoints on loopback with throwaway keys and chains of one
+network; run egregor on each with lynx's adapter; dial one from the other; see the link open on both,
+each naming the other's key, and the hellos agree.
+
+**Acceptance Scenarios**:
+
+1. **Given** two members admitted to one lynx network, **When** one dials the other's address,
+   **Then** a link opens on both ends, each naming the other's key
+2. **Given** a link open, **When** the hellos are exchanged, **Then** both ends agree on the group and
+   on the highest version both speak
+
+---
+
+### User Story 2 - Every protocol is proven on a simulated network (Priority: P1)
+
+A developer runs a hundred members in memory, with links that the test opens, delays, cuts and splits
+into partitions, on a clock the test drives. Two runs from the same seed are the same run.
+
+**Why this priority**: an overlay's faults appear with many members and bad links, which no developer
+can hold on a desk; a simulation that repeats exactly turns each fault found into a test.
+
+**Independent Test**: run a hundred simulated members through the views protocol (`specs/002-views`)
+twice from one seed and once from another; see the two runs from one seed give the same events, in
+the same order, at the same simulated times.
+
+**Acceptance Scenarios**:
+
+1. **Given** a seed, **When** the same scenario runs twice, **Then** both runs give the same events at
+   the same simulated times
+2. **Given** a running simulation, **When** the test cuts a link or splits the members into two
+   partitions, **Then** each affected link closes on both ends, with the reason
+
+---
+
+### User Story 3 - A link that does not keep the contract is refused (Priority: P1)
+
+An adapter offers links that do not name the peer's key, that are not encrypted, or that do not
+deliver messages reliably and in order. egregor refuses to run over it, and says what is missing.
+
+**Why this priority**: a link that cannot say who is at the other end, or cannot keep a secret, would
+carry the group to anyone.
+
+**Independent Test**: configure the simulated network to lack each required capability in turn; see
+egregor refuse it, naming the capability.
+
+**Acceptance Scenarios**:
+
+1. **Given** an adapter that does not declare every required capability, **When** egregor starts on
+   it, **Then** it refuses, naming the capabilities missing
+2. **Given** a link that opens with no peer key, **When** the adapter reports it, **Then** egregor
+   closes it, naming the cause
+
+---
+
+### User Story 4 - A link for another group, or another version, closes (Priority: P2)
+
+A member links to a host that runs egregor for another group, or that speaks only versions of the
+protocol this member does not. The link closes, saying why.
+
+**Why this priority**: two groups that mix are two groups that leak into each other.
+
+**Independent Test**: on the simulated network, link two members of different groups, and two members
+with no version in common; see each link close with its reason.
+
+**Acceptance Scenarios**:
+
+1. **Given** a hello naming another group, **When** it arrives, **Then** the link closes, naming both
+   groups
+2. **Given** a hello with no version in common, **When** it arrives, **Then** the link closes, naming
+   the versions of each end
+3. **Given** a link whose hello does not arrive within the hello's deadline, **When** the deadline
+   passes, **Then** the link closes
+
+---
+
+### User Story 5 - Without what is optional, egregor does without (Priority: P2)
+
+A network layer gives one stream per link, no round-trip time, no class of path and no word on the
+host's interfaces. egregor runs over it all the same, and says what it does without.
+
+**Why this priority**: small network layers give the minimum; egregor must still run on them.
+
+**Independent Test**: run the views protocol on the simulated network with every optional capability
+off; see it reach the same views as with them on.
+
+**Acceptance Scenarios**:
+
+1. **Given** links with one stream, **When** egregor runs over them, **Then** its messages travel on
+   that stream, in the order egregor gives them
+2. **Given** links with no round-trip time, **When** egregor needs one, **Then** it measures it from
+   its own messages
+
+---
+
+### User Story 6 - A broken message ends the link (Priority: P3)
+
+A peer sends a message over the size bound, or one that does not decode. The link closes, and the
+member goes on with its other links.
+
+**Why this priority**: a member that tries to parse what does not decode, or to hold what does not
+fit, is a member a peer can crash.
+
+**Independent Test**: from a simulated peer, send a message over the bound and one with broken bytes;
+see each link close, naming the cause, and the other links unaffected.
+
+**Acceptance Scenarios**:
+
+1. **Given** a message over the size bound, **When** it arrives, **Then** the link closes before the
+   message is decoded
+2. **Given** a message that does not decode as a value of its type, **When** it arrives, **Then** the
+   link closes, naming the type
+
+### Edge Cases
+
+- Two members that dial each other at once open two links: the one the greater key dialed stays, and
+  the other closes as a duplicate.
+- A link whose peer key is the member's own closes.
+- An address the adapter cannot read fails its dial at once, naming the adapter.
+- An adapter that stops closes every link it held, with the reason.
+- One host in two groups runs one core per group; a link belongs to one group, and never carries
+  another's messages.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001** `[pending]` — The system MUST keep its core free of input and output: take link events, messages and the time in, and give messages to send, dials, link closes and timers out; reaching a network only through an adapter.
+  - **Standard**: —
+  - **Code**: —
+  - **Test**: —
+- **FR-002** `[pending]` — The system MUST refuse to run over an adapter that does not declare every capability the table *The contract* requires, naming the capabilities missing; and close a link that opens without naming its peer's key.
+  - **Standard**: [LIT-MEMBERLIST] · [LIT-LIBP2P] (clause not verified)
+  - **Code**: —
+  - **Test**: —
+- **FR-003** `[pending]` — The system MUST use each optional capability of the table *The contract* where an adapter declares it, and do what the table says without it.
+  - **Standard**: [RFC-9000] §2 · [RFC-9002] §5 (clause not verified)
+  - **Code**: —
+  - **Test**: —
+- **FR-004** `[pending]` — The system MUST reach a network layer only through an adapter interface it declares, by which an adapter declares its capabilities, dials an address, closes a link, sends a message on a link, and reports a link opened — with its peer's key and address —, a message received, a link closed — with its reason —, and, when it declares them, a round-trip time, a class of path and the state of the host's interfaces.
+  - **Standard**: [LIT-MEMBERLIST] (clause not verified)
+  - **Code**: —
+  - **Test**: —
+- **FR-005** `[pending]` — The system MUST treat an address as bytes the adapter wrote, at most the size of the table *Limits*: keep it and pass it along with the key it reaches, and never read inside it.
+  - **Standard**: —
+  - **Code**: —
+  - **Test**: —
+- **FR-006** `[pending]` — The system MUST open no link but through its adapter, leaving whether a peer may link at all to the network layer's admission.
+  - **Standard**: [LIT-LYNX] (clause not verified)
+  - **Code**: —
+  - **Test**: —
+- **FR-007** `[pending]` — The system MUST keep one link per member: when a second link to the same member opens, keep the one the greater key dialed and close the other as a duplicate; and close a link whose peer key is the member's own.
+  - **Standard**: —
+  - **Code**: —
+  - **Test**: —
+- **FR-008** `[pending]` — The system MUST send, as the first message each way on every link, a hello that names the group's 32-byte identifier and the protocol versions the member speaks; use the highest version both speak; and close a link whose hello names another group, shares no version, or does not arrive within the hello's deadline, naming the cause.
+  - **Standard**: —
+  - **Code**: —
+  - **Test**: —
+- **FR-009** `[pending]` — The system MUST send only messages that are values of the types it declares, each with its version, in the deterministic encoding of RFC 8949; and close a link that sends a message that does not decode as a value of its type, naming the type.
+  - **Standard**: [RFC-8949] §4.2 · [NIST-800-53] SI-10 (clause not verified)
+  - **Code**: —
+  - **Test**: —
+- **FR-010** `[pending]` — The system MUST bound what a link can make a member do by the table *Limits*: close a link that sends a message over the size bound, before decoding it; and drop, and count, the messages a link sends above its rate.
+  - **Standard**: [NIST-800-53] SC-5 (clause not verified)
+  - **Code**: —
+  - **Test**: —
+- **FR-011** `[pending]` — The system MUST offer a simulated network: an adapter in memory that keeps the contract, holds any number of members, lets a test open, delay and cut links and split members into partitions, declares or withholds each optional capability, runs on a clock the test drives, and gives the same run from the same seed.
+  - **Standard**: —
+  - **Code**: —
+  - **Test**: —
+- **FR-012** `[pending]` — The system MUST offer lynx's adapter: links on lynx connections, each admitted by lynx, under the protocol name the application gives — lynx's members' protocol when it gives none —, naming the peer by the key lynx proved; addresses that are lynx's means of dialing a key; and the round-trip time and the class of path lynx gives.
+  - **Standard**: [LIT-LYNX] · [LIT-IROH] (clause not verified)
+  - **Code**: —
+  - **Test**: —
+- **FR-013** `[pending]` — The system MUST run each group a member belongs to as its own core, under its own identifier, a link belonging to one group and carrying no other group's messages.
+  - **Standard**: —
+  - **Code**: —
+  - **Test**: —
+- **FR-014** `[pending]` — The system MUST report every failure of this domain as a typed error of its module that says the operation — start, dial, open, hello, send, receive —, the peer's key and address where they are known, the cause, and the limit involved.
+  - **Standard**: [NIST-800-53] SI-11 (clause not verified)
+  - **Code**: —
+  - **Test**: —
+
+### The contract
+
+| Capability | Required | What egregor does without it |
+|---|---|---|
+| The peer named by the Ed25519 key the network layer proved | yes | — |
+| Confidentiality and integrity of everything the link carries | yes | — |
+| Whole messages, delivered reliably and in order, both ways | yes | — |
+| An event when a link opens, and when it closes with its reason | yes | — |
+| Dialing an address the adapter wrote | yes | — |
+| Independent streams, each with its priority | no | sends every message on one stream, in the order egregor gives them |
+| A smoothed round-trip time per link | no | measures one from its own messages |
+| The class of a path — local, direct or relayed | no | gives every path the same cost |
+| The state of the host's network interfaces | no | does not freeze its watch when the host loses every interface, and says so |
+
+### Limits
+
+| Limit | Value |
+|---|---|
+| A message on a link | 64 KiB |
+| Messages a link may send | 64 per second, in bursts of up to 64; the rest dropped and counted |
+| The hello's deadline | 5 s |
+| An address | 256 bytes |
+| Versions named in a hello | 8 |
+
+### Key Entities
+
+- **Link**: a connection to another member that keeps the contract, in one group.
+- **Adapter**: what fits a network layer to the contract; lynx's and the simulated network's are
+  shipped.
+- **Capability**: something a link gives, required or optional.
+- **Address**: bytes an adapter wrote, by which it dials a member.
+- **Hello**: the first message each way: the group and the versions.
+- **Group**: the members one egregor joins together, under a 32-byte identifier.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: Two members on loopback over lynx open a link and agree on their hellos in under 200 ms
+  on a small board.
+- **SC-002**: Two simulated runs from the same seed give the same events at the same simulated times,
+  in 100% of the tests.
+- **SC-003**: Every adapter or link the tests make lack a required capability is refused, naming it,
+  in 100% of the tests.
+- **SC-004**: A thousand simulated members run the views protocol for ten simulated minutes in under
+  one minute on a small board.
+- **SC-005**: Every oversized or broken message in the tests closes its link and no other, in 100% of
+  the tests.
+
+## Assumptions
+
+- The network layer proves the peer's key and encrypts the link; egregor takes the key it reports as
+  proven. With lynx, admission by its chains and rules decides who may link.
+- lynx's adapter needs a lynx endpoint that serves the protocol name the application gives (lynx's
+  specifications 004 and 007).
+- A network layer that cannot give the required capabilities — plain datagrams among them — does not
+  carry egregor's links; egregor's own beacon, which travels outside a link, is a later domain's.
+
+## Related Documentation
+
+- [`docs/terminology.md`](../../docs/terminology.md) — the words this specification uses: link, adapter,
+  contract, group, member

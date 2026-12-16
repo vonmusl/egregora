@@ -123,7 +123,7 @@
 
 ## 🚧 Status
 
-> 🚧 **Nothing is built yet.** This repository holds egregor's constitution, its catalogue of standards, its terminology and its tooling; the domains are being specified next, one step at a time, through Spec Kit. Running egregor without the standard library, for microcontrollers, is being assessed as a future feature — not promised.
+> 🚧 **Nothing is built yet.** This repository holds egregor's constitution, its catalogue of standards, its terminology and its tooling; the first step's domains — links and views — are specified, and the rest follow, one step at a time, through Spec Kit. Running egregor without the standard library, for microcontrollers, is being assessed as a future feature — not promised.
 
 ---
 
