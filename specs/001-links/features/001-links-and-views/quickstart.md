@@ -19,8 +19,8 @@ mise run spec-status   # expect: 24 implemented and 001 FR-012 pending until cyg
 | Scenario | Where | Expected | Proves |
 |---|---|---|---|
 | The same scenario twice from one seed, once from another | `tests/groups.rs` | the two runs from one seed give the same events at the same times | 001 SC-002 |
-| An adapter lacking each required capability in turn; a link with no peer key | `runtime`, `sim` tests | refused, the capability named; the link closed | 001 SC-003 |
-| A thousand members, ten simulated minutes | `tests/groups.rs` | under a minute on a Raspberry Pi 4 | 001 SC-004 |
+| An adapter lacking each required capability in turn; a link with no peer key | `runtime`, `sim`, `core::links` tests | refused, the capability named; the link closed | 001 SC-003 |
+| A thousand members, ten simulated minutes | `tests/groups.rs` | under a minute on a Raspberry Pi 4 (measured: 3.9 s, release profile; the assertion holds in release runs only) | 001 SC-004 |
 | A message over 64 KiB; one with broken bytes | `core::links` tests | that link closed, naming the cause; the others untouched | 001 SC-005 |
 | Hellos of another group; with no version in common; never sent | `core::links` tests | each link closed with its reason | 001 User Story 4 |
 | Every optional capability off | `tests/groups.rs` | the same views as with them on | 001 User Story 5 |
@@ -31,9 +31,10 @@ mise run spec-status   # expect: 24 implemented and 001 FR-012 pending until cyg
 | A member joins a group of a hundred through one contact | `tests/groups.rs` | a full active view within two simulated seconds | 002 SC-001 |
 | A thousand members; a fifth leave and as many join over an hour | `tests/groups.rs` | everyone reachable through active links within thirty seconds of the churn stopping | 002 SC-002 |
 | Samples of a settled group | `tests/groups.rs` | every active link held at both ends | 002 SC-003 |
-| Two neighbours cut | `tests/groups.rs` | a full active view again within two simulated seconds | 002 SC-004 |
-| A member leaves | `views` tests | its neighbours replace it at once, and keep it out of their reserves | 002 User Story 5 |
+| Two neighbours cut, on 30 seeds | `tests/groups.rs` | a full active view again within two simulated seconds | 002 SC-004 |
+| A member leaves | `views` tests, `tests/groups.rs` | its neighbours replace it at once, and keep it out of their reserves | 002 User Story 5 |
 | A settled group whose active views are full, left alone for a simulated hour | `tests/groups.rs` | no message sent: nothing happens on a timer | 002 FR-006 |
+| Two hosts over an adapter in memory, on tokio | `runtime` tests | linked, the subscription's views first, then each change; a goodbye heard | 001 FR-004, 002 FR-009 |
 
 ## Over cygnus
 

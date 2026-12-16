@@ -1,7 +1,7 @@
 # Data Model: Links and Views
 
-**Plan**: [plan.md](plan.md) · **Specifications**: [001-links](spec.md),
-[002-views](../002-views/spec.md)
+**Plan**: [plan.md](plan.md) · **Specifications**: [001-links](../../spec.md),
+[002-views](../../../002-views/spec.md)
 
 Names are the Rust types the plan introduces; sizes and bounds are the specifications'.
 
@@ -27,15 +27,21 @@ them once; the driver refuses one that lacks a required capability, naming each 
 
 | In (`LinkEvent`) | Out (`Action`) |
 |---|---|
-| `Opened { link, peer: MemberKey, address, dialed: bool }` | `Dial(Address)` |
+| `Opened { link, peer: Option<MemberKey>, address, dialed: bool }` | `Dial(Address)` |
 | `Message { link, bytes }` | `Send { link, bytes }` |
 | `Closed { link, reason: CloseReason }` | `Close { link, reason: CloseReason }` |
 | `DialFailed { address, cause }` | `Timer { at: u64, what: TimerKind }` |
-| `Rtt { link, ms }` (optional) | `Event(GroupEvent)` |
+| `Rtt { link, ms }`, `Path { link, class }`, `Interfaces { up }` (optional) | `Event { group, event: GroupEvent }` |
 
 `CloseReason`: `Duplicate`, `OwnKey`, `NoPeerKey`, `OtherGroup { theirs }`, `NoCommonVersion { ours,
-theirs }`, `HelloDeadline`, `NoAnswer`, `TooManyLinks`, `TooLarge { size }`, `Malformed { kind }`, `Disconnected`, `Goodbye`,
-`AdapterStopped`, `Network(String)`.
+theirs }`, `HelloDeadline { limit_ms }`, `NoAnswer { limit_ms }`, `TooManyLinks { limit }`, `TooLarge {
+size, limit }`, `Malformed { error: wire::Error }`, `Refused` (a neighbour request refused),
+`Unneeded` (a link no step needs any more), `Disconnected`, `Goodbye`, `AdapterStopped`,
+`Network(String)`.
+
+A link another member opened belongs to no group until its hello names one: it waits in the host's
+lobby (`core::Router`), at most 64 links and 5 s each. A link this member dialed belongs to the group
+that asked for the dial.
 
 ## A link, in the core (`core::links`)
 
@@ -68,6 +74,13 @@ dialed, and closes the other as `Duplicate`; when the same member dialed both, t
 Reserve entry: `{ member, wait: 1 s doubling to 60 s, failures: 0–5, due: u64 }`. The reserve never
 holds the member itself or a neighbour. A full reserve drops one at random for a new one.
 
+**A join** (002 FR-001, FR-002; [contracts/wire.md](contracts/wire.md)): the contact answers the
+joiner's `Join` with `NeighbourAnswer { accepted: true }`, then sends `active − 1` `ForwardJoin`s of 6
+hops over its other neighbours, in turn; the member where a walk ends (1 hop or none left, or no other
+neighbour) dials the joiner and asks `Neighbour { low }`, the joiner accepting while it has room. A
+neighbour dropped to make room gets a `ForwardJoin` of 0 hops naming the new neighbour, then
+`Disconnect`.
+
 **Events that change the views**: a join that reaches the member; a link that opens with a neighbour
 request; a link that closes (a neighbour lost, a refusal, a neighbour that made room); a dial that
 fails; a contact the application gives; a goodbye. No timer changes them, but the wait of a reserve
@@ -76,8 +89,9 @@ entry, which makes it dialable again.
 ## Group events (`core::GroupEvent`), for the subscription
 
 `Views { active, reserve }` (first, whole), `NeighbourTaken(Member)`, `NeighbourDropped { member, why
-}`, `ReserveTaken(Member)`, `ReserveDropped { member, why }`, `NoContactAnswered`, `LinkRefused {
-peer, reason }`.
+}`, `ReserveTaken(Member)`, `ReserveDropped { member, why }`, `NoContactAnswered { contacts,
+retry_in_ms }`, `LinkRefused { peer, address, reason }` (a link a group dialed that closed before its
+hello agreed), `Failed(views::Error)` (an operation of 002 FR-011 that failed).
 
 ## Configuration (`core::Config`)
 

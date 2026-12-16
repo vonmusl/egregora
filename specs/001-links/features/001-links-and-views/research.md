@@ -80,20 +80,23 @@ Where cygnus has already decided the same question, egregora follows it ([LIT-CY
 
 - **Decision**: `contract::Adapter` declares the adapter's capabilities, dials an address, sends a
   message on a link, and closes a link; it reports what happens through a bounded channel of
-  `contract::LinkEvent` the driver reads. `runtime` (feature `tokio`) runs one task per group that owns
-  its core, feeds it the adapter's events and the timers' firings (`tokio::time`), and carries out its
-  outputs. Before a group starts, the driver checks the adapter's capabilities against *The contract*
+  `contract::LinkEvent` the driver reads. `runtime` (feature `tokio`) runs one task per host that owns
+  its core — a `core::Router` holding every group the host joined —, feeds it the adapter's events and
+  the timers' firings (`tokio::time`), and carries out its outputs. Before the host starts, the driver checks the adapter's capabilities against *The contract*
   and refuses one that lacks a required capability, naming each (FR-002). The channel holds 128
   events; a full one makes the adapter wait, so a burst slows the network layer rather than growing
   a queue.
 - **Why**: the interface is what cygnus's adapter will implement (R1); a channel of events keeps the
   adapter's tasks apart from the core's.
-- **Alternatives**: callbacks into the core — the core would run on the adapter's tasks.
+- **Alternatives**: callbacks into the core — the core would run on the adapter's tasks. One task per
+  group, as first planned: links are the host's, and an inbound link belongs to no group until its
+  hello names one, so the lobby where it waits would have been shared between tasks; one task per host
+  keeps it, and the dials each group asked for, with one owner and no lock (changed at implementation).
 
 ## R7 — The simulated network
 
 - **Decision**: `sim::Network` is a discrete-event simulation: a queue of events by simulated time and
-  then by order of insertion; every member a `core::Group`; links with a delay the test sets, cut and
+  then by order of insertion; every member a `core::Router` with its groups; links with a delay the test sets, cut and
   partitions applied as events; each capability declared or withheld per network; one seeded generator
   for every draw — the network's and every member's. It never reads a clock and never spawns a task.
   It keeps the contract: a link names its peer's key, delivers whole messages in order, and reports
@@ -149,3 +152,27 @@ Three gaps found while breaking the work into tasks, answered from the designs t
 - **How many links a group holds** (`specs/001-links` FR-010). Active views hold at most 16, and a
   few more are in the middle of a step; every other link is a peer making a member do work. 64 links
   at once per group, the link over it closed and counted.
+
+## R13 — What the scenarios measured
+
+The join and the repair as first written met their requirements' letter but not their success
+criteria; the scenarios measured both, and the requirements were amended while still pending
+(`specs/002-views` FR-001 to FR-004, the edge cases, [contracts/wire.md](contracts/wire.md)).
+
+- **The join** (SC-001: a member joining a group of a hundred through one contact holds a full active
+  view within two simulated seconds). With one walk to each of the contact's other neighbours, ending
+  at the walk's last hop and stopping at a member that already held the joiner, 10 joiners of 40 seeds
+  were short at two seconds; settled groups were 85 to 96 % full, the fewest neighbours any member held
+  was 2, and the joiner's reserve stayed empty. Four changes, each measured on the same 40 seeds:
+  one walk fewer than the active view holds, spread in turn; a walk never sent back to the joiner, and
+  passed on by a member that already holds it; a walk that ends with one hop or none left, the spare
+  hop paying for a member that already held the joiner; and a member dropped to make room handed the
+  new neighbour's walk at its end. Then no joiner was short, settled groups were 93 to 100 % full, the
+  fewest neighbours was 6, and the joiner's reserve held 4 to 7.
+- **The repair** (SC-004 of 002: a member that loses neighbours holds a full active view again within
+  two simulated seconds). Asking the reserve at random, one seed of 7 left a member at 7 neighbours of
+  8: its reserve members were full and refused low priority, while the two cut neighbours — the only
+  members sure to have room, having just lost a neighbour each — waited their turn. Asking the lost
+  neighbours first, the scenario holds on all 30 seeds tried.
+- **Scale** (`specs/001-links` SC-004): a thousand members for ten simulated minutes, 50 crashes and
+  50 joins, take 3.9 s on a Raspberry Pi 4, release profile, one thread — 335 543 messages.

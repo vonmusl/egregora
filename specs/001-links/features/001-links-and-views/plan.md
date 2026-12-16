@@ -1,7 +1,7 @@
 # Implementation Plan: Links and Views
 
-**Branch**: `feature/001-links-and-views` | **Specification**: [spec.md](spec.md), with
-[`specs/002-views`](../002-views/spec.md)
+**Branch**: `feature/001-links-and-views` | **Specification**: [spec.md](../../spec.md), with
+[`specs/002-views`](../../../002-views/spec.md)
 
 **Input**: every `[pending]` requirement of `specs/001-links` (FR-001 to FR-014) and `specs/002-views`
 (FR-001 to FR-011) — egregora's step 0.1. This domain is the feature's main one, and holds its
@@ -167,17 +167,24 @@ crates/egregora/src/lib.rs                # the public surface, and nothing else
 crates/egregora/src/contract.rs           # 001: capabilities, addresses, events, the adapter interface
 crates/egregora/src/wire.rs               # 001: the messages and their encoding
 crates/egregora/src/core/mod.rs           # 001: one group's state machine
+crates/egregora/src/core/router.rs        # 001 FR-013: one host's groups, the lobby, who owns a link
 crates/egregora/src/core/links.rs         # 001: links, the hello, one link per member, bounds
+crates/egregora/src/core/links/tests.rs   # its unit tests
 crates/egregora/src/views.rs              # 002: the active view and the reserve
+crates/egregora/src/views/tests.rs        # its unit tests
 crates/egregora/src/random.rs             # the randomness interface and the system's
 crates/egregora/src/sim/mod.rs            # 001 FR-011: the simulated network
+crates/egregora/src/sim/tests.rs          # its unit tests
 crates/egregora/src/runtime.rs            # the driver on tokio
+crates/egregora/src/runtime/tests.rs      # its tests, over an adapter in memory
+crates/egregora/src/testing.rs            # the unit tests' bench: one router, its peers played by hand
 crates/egregora/tests/groups.rs           # the success criteria on simulated groups
-tests/spec_format.rs                     # moves into the crate's tests
+tests/spec_format.rs                     # stays, wired into the crate by path
 tests/contracts/cargo-deps.sh            # new
 tests/contracts/wrapped-libraries.sh     # new
+tests/fixtures/cargo-deps/ · tests/fixtures/wrapped-libraries/   # the new contracts' fixtures
 docs/contract.md · docs/wire.md · docs/core.md · docs/views.md · docs/random.md · docs/sim.md
-docs/runtime.md · docs/organization.md
+docs/runtime.md · docs/organization.md · docs/terminology.md (host, contact, hello, walk)
 ```
 
 **Structure decision**: one crate, one module per concern, each with its document (R2). `core` and
