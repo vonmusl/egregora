@@ -38,7 +38,7 @@
 
 ⛰️ **T3 · The group belongs to its owner.** Whoever owns a group decides who belongs to it and what it carries, and keeps it on their own ground. That's digital sovereignty, and it isn't negotiable.
 
-🐃 **T4 · Free as in freedom.** Free software, in GNU's sense: run it, study it, change it, share it. No account to close, no service to depend on.
+🐃 **T4 · Free as in freedom.** Free software, in GNU's sense: run it, study it, change it, share it, build on it — under MIT or Apache 2.0, your pick. No account to close, no service to depend on.
 
 🌳 **T5 · No center, no leader.** No hub, no elected master, no quorum to wait for. Every member carries what it hears, keeps going when it's cut off, and rejoins when it meets the others again.
 
@@ -142,4 +142,6 @@ mise run spec-status              # what the specifications still ask for
 
 ## ⚖️ License
 
-📜 egregora is free software: you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE) and [COPYING](COPYING).
+📜 egregora is free software, licensed under either of the [MIT License](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE), at your option: the pair Rust itself and most of its crates use. Copyright © 2026 vonmusl.
+
+🤝 Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in egregora by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
