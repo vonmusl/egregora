@@ -12,7 +12,7 @@
 |---|---|
 | `README.md` | The introduction |
 | `AGENTS.md` | The day-to-day rules for people and coding agents, subordinate to the constitution |
-| `LICENSE`, `COPYING` | The terms: the GNU LGPL 3.0 or later, and the GNU GPL 3.0 it builds on |
+| `LICENSE` | The terms: the Mozilla Public License 2.0 |
 | `mise.toml` | The repository's tasks |
 | `.gitignore` | What git never tracks: build output, agents' folders, Spec Kit's generated scaffold |
 | `.specify/memory/constitution.md` | The constitution |
@@ -26,6 +26,7 @@
 | `specs/NNN-<domain>/` | One domain: `spec.md`, `checklists/`, and the plans of its features under `features/` |
 | `Cargo.toml`, `Cargo.lock` | The workspace and every locked package |
 | `crates/egregora/` | The library: the contract, the wire, the core with its links, the views, randomness, the simulated network and the driver on tokio — one module each, one document each in `docs/` |
+| `crates/egregora/LICENSE` | A link to `LICENSE`, so the published library carries its terms |
 | `crates/egregora/tests/` | The suites that use only the public interface: the groups' scenarios on the simulated network |
 | `image/Containerfile` | The one build image: a pinned Alpine and a pinned Rust, nothing egregora builds |
 | `tests/run.sh` | Every contract, then the native suites |
