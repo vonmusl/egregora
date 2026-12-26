@@ -38,7 +38,7 @@
 
 ⛰️ **T3 · The group belongs to its owner.** Whoever owns a group decides who belongs to it and what it carries, and keeps it on their own ground. That's digital sovereignty, and it isn't negotiable.
 
-🐃 **T4 · Free as in freedom.** Free software, in GNU's sense: run it, study it, change it, share it, build on it — under MIT or Apache 2.0, your pick. No account to close, no service to depend on.
+🐃 **T4 · Free as in freedom.** Free software, in GNU's sense: run it, study it, change it, share it, build on it — under the Mozilla Public License 2.0, a change to its own files stays free. No account to close, no service to depend on.
 
 🌳 **T5 · No center, no leader.** No hub, no elected master, no quorum to wait for. Every member carries what it hears, keeps going when it's cut off, and rejoins when it meets the others again.
 
@@ -142,6 +142,6 @@ mise run spec-status              # what the specifications still ask for
 
 ## ⚖️ License
 
-📜 egregora is free software, licensed under either of the [MIT License](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE), at your option: the pair Rust itself and most of its crates use. Copyright © 2026 vonmusl.
+📜 egregora is free software, under the [Mozilla Public License 2.0](LICENSE). A change to one of egregora's own files stays under it, so what improves egregora comes back to everyone. A program that uses egregora — open or closed, linked any way, on a server or in firmware — keeps the license its author picks, and only has to tell its users where egregora's source is. Copyright © 2026 vonmusl.
 
-🤝 Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in egregora by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
+🤝 A contribution to egregora is made under the same license.

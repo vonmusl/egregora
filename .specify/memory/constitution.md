@@ -26,10 +26,11 @@ the network a group of machines makes among themselves ([LIT-CYGNUS]).
 - **T3 — The group belongs to its owner.** Digital sovereignty: whoever owns a group decides who
   belongs to it and what it carries, and keeps it on their own ground.
 - **T4 — Free as in freedom.** The software is free to run, study, change and share, as GNU defines
-  free software, under the licenses most of Rust's own ecosystem uses — MIT or Apache 2.0, at the
-  user's option —, so that anyone may build on it, in the open or not, and no version once published
-  can be taken back; and whoever uses it is free to leave, for there is no account to close and no
-  service to depend on.
+  free software, under the Mozilla Public License 2.0, and it stays so: a change to one of its files
+  stays under that license, while anyone may build on it, in the open or not, linked statically or
+  not, on a server or in firmware; and whoever uses it is free to leave, for there is no account to
+  close and no service to
+  depend on.
 - **T5 — No center, no leader.** No hub, no elected master, no quorum to wait for: every member
   carries what it hears, keeps going when it is cut off, and rejoins when it meets the others again.
 - **T6 — Small machines count.** The group must hold a small board on a local network as well as a
@@ -577,4 +578,4 @@ violation passes only when justified in *Complexity Tracking* and accepted by th
 day-to-day working rules — commands, code conventions, the PR process — are in
 [`AGENTS.md`](../../AGENTS.md), which is subordinate to this document.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-25
+**Version**: 1.1.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-26
