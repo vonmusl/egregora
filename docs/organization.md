@@ -12,7 +12,7 @@
 |---|---|
 | `README.md` | The introduction |
 | `AGENTS.md` | The day-to-day rules for people and coding agents, subordinate to the constitution |
-| `LICENSE`, `COPYING` | The terms: the GNU LGPL 3.0 or later, and the GNU GPL 3.0 it builds on |
+| `LICENSE` | The terms: the GNU LGPL 3.0 or later, in its own text |
 | `mise.toml` | The repository's tasks |
 | `.gitignore` | What git never tracks: build output, agents' folders, Spec Kit's generated scaffold |
 | `.specify/memory/constitution.md` | The constitution |
