@@ -2,13 +2,18 @@
 //! FR-013; research R3).
 //!
 //! A [`Router`] holds a member's groups and hands each link to the group its hello names; each
-//! group's links and views take link events, timers that fired and the time in, and give messages
-//! to send, dials, closes, timers and events out, as [`Action`]s. The driver on tokio
+//! group's links, views and messages take link events, timers that fired and the time in, and give
+//! messages to send, dials, closes, timers and events out, as [`Action`]s. The driver on tokio
 //! (`crate::runtime`) and the simulated network (`crate::sim`) both run this same core.
 
-use std::fmt;
+use alloc::boxed::Box;
+use alloc::collections::BTreeMap;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+use core::fmt;
 
 use crate::contract::{Action, Address, Capabilities, CloseReason, GroupId, LinkId, Member, MemberKey, PathClass, TimerKind};
+use crate::messages::{self, Judge, Limits, Messages, Name, Out, PublishError, Refusals, SendToError, Signer};
 use crate::random::{self, Random};
 use crate::views;
 
@@ -17,7 +22,10 @@ mod router;
 
 pub use router::{Input, Router};
 
-use links::{Deadline, Links, Opening, Received};
+#[cfg(test)]
+mod tests;
+
+use links::{Deadline, Hops, Links, Opening, Received};
 
 /// The most contacts the application gives at once (`specs/002-views`, *Limits*).
 pub const MAX_CONTACTS: usize = 64;
@@ -33,12 +41,17 @@ pub struct Config {
     pub reserve: u16,
     /// The members to join through, in order: at most 64.
     pub contacts: Vec<Member>,
+    /// The member's credential, which travels with its messages for the judges to read: 1 to
+    /// 16 KiB, or none (`specs/003-messages` FR-005).
+    pub credential: Option<Vec<u8>>,
+    /// The limits of the group's messages (`specs/003-messages`, *Limits*).
+    pub messages: Limits,
 }
 
 impl Config {
     /// The defaults of `specs/002-views`, *Limits*, for a group, with no contact.
     pub fn new(group: GroupId) -> Config {
-        Config { group, active: 8, reserve: 32, contacts: Vec::new() }
+        Config { group, active: 8, reserve: 32, contacts: Vec::new(), credential: None, messages: Limits::default() }
     }
 
     /// Checks every option against its range, naming the first one outside it.
@@ -48,10 +61,13 @@ impl Config {
             ("reserve", u64::from(self.reserve), (4..=256).contains(&self.reserve), "4 to 256"),
             ("contacts", self.contacts.len() as u64, self.contacts.len() <= MAX_CONTACTS, "at most 64"),
         ];
-        match checks.into_iter().find(|(_, _, within, _)| !within) {
-            Some((option, value, _, range)) => Err(ConfigError { option, value, range }),
-            None => Ok(()),
+        if let Some((option, value, _, range)) = checks.into_iter().find(|(_, _, within, _)| !within) {
+            return Err(ConfigError { option, value, range });
         }
+        if let Some(credential) = &self.credential {
+            messages::check_credential(credential)?;
+        }
+        self.messages.validate()
     }
 }
 
@@ -189,6 +205,33 @@ pub enum GroupEvent {
     },
     /// A step of the views failed.
     Failed(views::Error),
+    /// A message a member published was applied (`specs/003-messages` FR-015).
+    Message {
+        /// The member that published it.
+        origin: MemberKey,
+        /// Its name.
+        name: Name,
+        /// Its content name, when it has one.
+        content: Option<Arc<[u8]>>,
+        /// Its body, shared by every subscriber.
+        body: Arc<[u8]>,
+    },
+    /// A neighbour sent a body to this member alone (`specs/003-messages` FR-014).
+    Direct {
+        /// The neighbour, as the link proved it.
+        from: MemberKey,
+        /// The body.
+        body: Arc<[u8]>,
+    },
+    /// A message was named and no announcer gave its body (`specs/003-messages` FR-011).
+    Lost {
+        /// The member that published it.
+        origin: MemberKey,
+        /// Its name, when it was announced by its name.
+        name: Option<Name>,
+        /// Its content name, when it was announced by its content name.
+        content: Option<Arc<[u8]>>,
+    },
 }
 
 /// What a group counted (`specs/001-links` FR-010).
@@ -198,6 +241,8 @@ pub struct Counts {
     pub dropped_messages: u64,
     /// Links closed because the group held the most it may.
     pub refused_links: u64,
+    /// What the group's messages refused, by reason (`specs/003-messages` FR-016).
+    pub messages: Refusals,
 }
 
 /// What one call into the core carries: the time, the randomness, the capabilities, and where the
@@ -209,6 +254,8 @@ pub(crate) struct Ctx<'a> {
     pub(crate) random: &'a mut dyn Random,
     /// What the adapter declared.
     pub(crate) capabilities: Capabilities,
+    /// The host's hop pairs, shared by its groups.
+    pub(crate) hops: &'a mut Hops,
     /// The actions, in order.
     pub(crate) out: &'a mut Vec<Action>,
 }
@@ -230,18 +277,94 @@ impl Ctx<'_> {
     }
 }
 
-/// One group's state machine: its links and its views (001 FR-013).
+/// One group's state machine: its links, its views and its messages (001 FR-013).
 pub(crate) struct Group {
+    group: GroupId,
     links: Links,
     views: views::Views,
+    messages: Messages,
+    /// What the messages asked for during a call, carried out at its end.
+    out: Vec<Out>,
+    /// The instant the group's one timer of the messages is set for.
+    armed: Option<u64>,
 }
 
 impl Group {
-    /// A group this member, `own`, joins with `config`, validated already.
-    pub(crate) fn new(own: &Member, config: &Config) -> Group {
+    /// A group this member, `own`, joins with `config`, validated already, in its `incarnation`,
+    /// with the application's judge.
+    pub(crate) fn new(own: &Member, config: &Config, incarnation: u64, judge: Box<dyn Judge>) -> Group {
+        let credential = config.credential.as_deref();
         Group {
-            links: Links::new(own.key, config.group),
+            group: config.group,
+            links: Links::new(own.key, config.group, &config.messages),
             views: views::Views::new(own.clone(), config.group, usize::from(config.active), usize::from(config.reserve)),
+            messages: Messages::new(config.group, own.key, incarnation, credential, config.messages, judge),
+            out: Vec::new(),
+            armed: None,
+        }
+    }
+
+    /// Brings the trees' neighbours in step with the views': a neighbour dropped, or carried by
+    /// another link, first has the waits that depended on its old link asked of others (003
+    /// FR-011, FR-013).
+    fn sync(&mut self, cx: &mut Ctx<'_>) {
+        let views: BTreeMap<MemberKey, LinkId> = self.views.neighbours().collect();
+        for (peer, link) in self.messages.neighbours() {
+            if views.get(&peer) != Some(&link) {
+                self.messages.uncarried(link, cx.now, &mut self.out);
+                if !views.contains_key(&peer) {
+                    self.messages.left(peer);
+                }
+            }
+        }
+        for (peer, link) in views {
+            self.messages.taken(peer, link);
+        }
+    }
+
+    /// Carries out what the messages asked for: messages and names to the neighbours' links, events
+    /// to the application.
+    fn carry(&mut self, cx: &mut Ctx<'_>) {
+        for out in core::mem::take(&mut self.out) {
+            match out {
+                Out::Send { to, message } => {
+                    if let Some(link) = self.messages.link(to) {
+                        self.links.send(cx, link, &message);
+                    }
+                }
+                Out::Name { to, announcement } => {
+                    if let Some(link) = self.messages.link(to) {
+                        self.links.name(link, announcement);
+                    }
+                }
+                Out::Event(event) => cx.event(self.group, event),
+            }
+        }
+    }
+
+    /// Ends every call into the group: the links closed as stuck reach the views, the trees follow
+    /// the views, the waits stalled for a neighbour's room are asked when it has some, what the
+    /// messages asked for is carried out, the names are framed, and the one timer is set for the
+    /// earliest deadline when it moved earlier.
+    pub(crate) fn after(&mut self, cx: &mut Ctx<'_>) {
+        loop {
+            let stuck = self.links.take_stuck();
+            for (link, peer, reason) in &stuck {
+                self.views.closed(&mut self.links, cx, *link, *peer, reason.clone());
+            }
+            self.sync(cx);
+            self.messages.unstall(cx.now, &mut self.out);
+            if stuck.is_empty() && self.out.is_empty() {
+                break;
+            }
+            self.carry(cx);
+        }
+        self.links.frame(cx);
+        if let Some(at) = self.messages.wake()
+            && self.armed.is_none_or(|armed| at < armed)
+        {
+            self.armed = Some(at);
+            cx.act(Action::Timer { at, what: TimerKind::Spread(self.group) });
         }
     }
 
@@ -264,21 +387,39 @@ impl Group {
         }
     }
 
-    /// A message arrived on one of the group's links.
+    /// A message arrived on one of the group's links: the views' go to the views, the rest to the
+    /// messages, after the trees heard the peer's incarnation.
     pub(crate) fn message(&mut self, cx: &mut Ctx<'_>, link: LinkId, bytes: &[u8]) {
         match self.links.receive(cx, link, bytes) {
             Received::Ignored => {}
             Received::Closed { peer, reason } => self.views.closed(&mut self.links, cx, link, peer, reason),
             Received::Agreed => self.views.agreed(&mut self.links, cx),
-            Received::Message { peer, message } => self.views.message(&mut self.links, cx, link, peer, message),
+            Received::Message { peer, message, incarnation } => {
+                self.messages.born(peer, incarnation);
+                if message.kind().of_the_views() {
+                    self.views.message(&mut self.links, cx, link, peer, message);
+                } else {
+                    self.messages.received(peer, message, cx.now, &mut self.out);
+                }
+            }
         }
     }
 
     /// The adapter reported one of the group's links closed.
     pub(crate) fn closed(&mut self, cx: &mut Ctx<'_>, link: LinkId, reason: CloseReason) {
-        if let Some(peer) = self.links.closed(link) {
+        if let Some(peer) = self.links.closed(cx, link) {
             self.views.closed(&mut self.links, cx, link, peer, reason);
         }
+    }
+
+    /// The network layer refused messages on a link for being full, and gave them back.
+    pub(crate) fn full(&mut self, cx: &mut Ctx<'_>, link: LinkId, messages: Vec<Vec<u8>>) {
+        self.links.full(cx, link, messages);
+    }
+
+    /// A full link can take more.
+    pub(crate) fn ready(&mut self, cx: &mut Ctx<'_>, link: LinkId) {
+        self.links.ready(cx, link);
     }
 
     /// A dial of the group's failed.
@@ -303,22 +444,56 @@ impl Group {
             TimerKind::Answer(link) => self.views.answer_deadline(&mut self.links, cx, link),
             TimerKind::Redial(_) => self.views.redial(&mut self.links, cx),
             TimerKind::Contacts(_) => self.views.retry_contacts(&mut self.links, cx),
+            TimerKind::Spread(_) => {
+                if self.armed.is_some_and(|armed| cx.now >= armed) {
+                    self.armed = None;
+                }
+                self.messages.due(cx.now, &mut self.out);
+            }
         }
     }
 
     /// The adapter gave a link's round-trip time.
     pub(crate) fn rtt(&mut self, link: LinkId, ms: u64) {
         self.links.rtt(link, ms);
+        self.messages.measured(link, ms);
     }
 
     /// The adapter gave a link's class of path.
     pub(crate) fn path(&mut self, link: LinkId, class: PathClass) {
         self.links.path(link, class);
+        self.messages.classed(link, class);
     }
 
     /// The application gave contacts.
     pub(crate) fn contacts(&mut self, cx: &mut Ctx<'_>, members: Vec<Member>) {
         self.views.contacts(&mut self.links, cx, members);
+    }
+
+    /// The application publishes a body to the group (003 FR-001).
+    pub(crate) fn publish<S: Signer + ?Sized>(
+        &mut self,
+        cx: &mut Ctx<'_>,
+        signer: &S,
+        body: Vec<u8>,
+        content: Option<Vec<u8>>,
+    ) -> Result<Name, PublishError> {
+        self.messages.publish(signer, body, content, cx.now, &mut self.out)
+    }
+
+    /// The application sends a body to one neighbour (003 FR-014).
+    pub(crate) fn send(&mut self, to: MemberKey, body: Vec<u8>) -> Result<(), SendToError> {
+        self.messages.send(to, body, &mut self.out)
+    }
+
+    /// The application changes the member's credential (003 FR-005).
+    pub(crate) fn credential(&mut self, credential: Option<Vec<u8>>) -> Result<(), ConfigError> {
+        self.messages.set_credential(credential)
+    }
+
+    /// The application's judge changed: every origin is judged again (003 FR-004).
+    pub(crate) fn judge_again(&mut self, cx: &mut Ctx<'_>) {
+        self.messages.judge_again(cx.now, &mut self.out);
     }
 
     /// The member leaves the group: a goodbye to each neighbour, and every link closed.
@@ -331,9 +506,13 @@ impl Group {
         self.views.snapshot()
     }
 
-    /// What the group counted.
+    /// What the group counted: the links', and the messages' refusals beside what the lanes dropped.
     pub(crate) fn counts(&self) -> Counts {
-        self.links.counts()
+        let mut counts = self.links.counts();
+        let lanes = counts.messages;
+        let refused = self.messages.refusals();
+        counts.messages = Refusals { names_dropped: lanes.names_dropped, bodies_named: lanes.bodies_named, ..refused };
+        counts
     }
 
     /// The round-trip time and path class recorded for a link.

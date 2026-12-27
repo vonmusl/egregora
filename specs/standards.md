@@ -30,7 +30,8 @@
 | `NIST-800-38D` | NIST SP 800-38D — *Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC* | 2007 | AES-256-GCM, the one alternative cipher an owner may choose for the beacon | free (NIST) | `NIST-SP-800-38D.pdf` |
 | `LIT-DUAL-EC` | D. J. Bernstein, T. Lange, R. Niederhagen — *Dual EC: A Standardized Back Door* | 2015-07-31 | The documented reason for preferring Bernstein over NIST and the NSA | free (authors) | `literature/PAPER-Dual-EC-Bernstein-Lange-Niederhagen-2015.pdf` |
 | `LIT-SAFECURVES` | D. J. Bernstein, T. Lange — *SafeCurves: choosing safe curves for elliptic-curve cryptography* | site, read on 2026-12-16 | Rigid constants: why Curve25519 and not NIST's curves | free (authors) | `literature/SAFECURVES-index.html` |
-| `LIT-AWS-LC` | aws-lc-rs — Rust bindings to AWS-LC, Amazon's open-source cryptographic library | project documentation, read on 2026-12-16 | The implementation of egregora's signature and ciphers, the same backend cygnus uses | free (online: docs.rs/aws-lc-rs, github.com/aws/aws-lc-rs) | — |
+| `LIT-AWS-LC` | aws-lc-rs — Rust bindings to AWS-LC, Amazon's open-source cryptographic library | project documentation, read on 2026-12-16 | The implementation of the beacon's ciphers | free (online: docs.rs/aws-lc-rs, github.com/aws/aws-lc-rs) | — |
+| `LIT-ED25519-DALEK` | ed25519-dalek — the dalek project's Ed25519 for Rust, on curve25519-dalek; audited by Quarkslab in 2019, an audit that predates its current major version | project documentation, read on 2026-12-27 | The implementation of every signature egregora makes and checks, verified strictly | free (online: docs.rs/ed25519-dalek) | — |
 
 ---
 
@@ -41,6 +42,7 @@
 | `LIT-HYPARVIEW` | J. Leitão, J. Pereira, L. Rodrigues — *HyParView: a membership protocol for reliable gossip-based broadcast* (DSN '07) | 2007 | The neighbours: a small active view every member keeps links with, and a passive reserve for when one fails | free (authors) | `literature/PAPER-HyParView-Leitao-2007.pdf` |
 | `LIT-PLUMTREE` | J. Leitão, J. Pereira, L. Rodrigues — *Epidemic Broadcast Trees* (SRDS '07) | 2007 | Eager push along a tree and lazy announcement elsewhere: a message's body crosses each link once, and a broken tree repairs itself | free (authors) | `literature/PAPER-Plumtree-Leitao-2007.pdf` |
 | `LIT-ANTI-ENTROPY` | A. Demers, D. Greene, C. Hauser, W. Irish, J. Larson, S. Shenker, H. Sturgis, D. Swinehart, D. Terry — *Epidemic Algorithms for Replicated Database Maintenance* (PODC '87) | 1987 | Rumor spreading: how a message reaches every member with no coordinator | free (authors) | `literature/PAPER-Epidemic-Demers-1987.pdf` |
+| `RFC-4303` | RFC 4303 — *IP Encapsulating Security Payload (ESP)* | 2005 | The anti-replay window (§3.4.3), the model of each origin's window: the latest sequence and a bitmap of those just behind it | free (IETF) | `RFC-4303.txt` |
 | `LIT-IROH-GOSSIP` | n0 — *iroh-gossip*: HyParView membership and PlumTree broadcast over iroh connections, per topic | 0.103.0, read on 2026-12-16 | The closest existing overlay, and what egregora does differently: it checks before it relays, keeps one tree per origin, watches liveness and finds members on a local network | free (online: docs.rs/iroh-gossip) | — |
 
 ---

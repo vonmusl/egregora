@@ -5,7 +5,12 @@
 //! applied as events; each optional capability declared or withheld for the whole network; and one
 //! seeded generator for every draw, the network's and every member's. It never reads a clock and
 //! never spawns a task, so one seed gives one run. It keeps the contract: a link names its peer's
-//! key, delivers whole messages in order, and reports its opening and its closing with the reason.
+//! key, delivers whole messages in order, and reports its opening and its closing with the reason;
+//! it never fills.
+//!
+//! No key is born in it: each member signs with the signer the test hands it, over a key the test
+//! may draw from the network's generator ([`Network::secret`]); its judge takes every member unless
+//! the test gives another (research R17 of `specs/003-messages`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,7 +18,20 @@ use crate::contract::{
     Action, Address, Capabilities, CloseReason, GroupId, LinkEvent, LinkId, Member, MemberKey, PathClass, StartError,
 };
 use crate::core::{Config, Counts, GroupEvent, Input, JoinError, Router, Views};
+use crate::messages::{Judge, Name, PublishError, SendToError, Signer, Verdict};
 use crate::random::{Random, Seeded};
+use crate::wire::{self, Kind, Message};
+
+/// A judge that takes every member: the simulated network's, unless the test gives another.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Everyone;
+
+impl Judge for Everyone {
+    /// Every member belongs.
+    fn judge(&self, _: &MemberKey, _: Option<&[u8]>) -> Verdict {
+        Verdict::Member
+    }
+}
 
 /// The delay of a path the test did not set, in milliseconds.
 pub const DEFAULT_DELAY: u64 = 10;
@@ -64,6 +82,9 @@ enum Event {
     Dial { from: MemberKey, address: Address },
 }
 
+/// What the test makes a member do to every message it sends.
+type Tamper = Box<dyn FnMut(&mut Vec<u8>)>;
+
 /// A link between two members.
 struct Link {
     ends: [MemberKey; 2],
@@ -78,6 +99,7 @@ pub struct Network {
     random: Seeded,
     capabilities: Capabilities,
     hosts: BTreeMap<MemberKey, Router>,
+    signers: BTreeMap<MemberKey, Box<dyn Signer>>,
     addresses: BTreeMap<Address, MemberKey>,
     links: BTreeMap<LinkId, Link>,
     delays: BTreeMap<(MemberKey, MemberKey), u64>,
@@ -88,6 +110,10 @@ pub struct Network {
     next_link: u64,
     next_member: u64,
     sent: u64,
+    /// The bodies each message crossed links in, by its name.
+    carried: BTreeMap<Name, u64>,
+    /// What the test makes members do to what they send: members that alter what they pass on.
+    tampers: BTreeMap<MemberKey, Tamper>,
 }
 
 impl Network {
@@ -102,6 +128,7 @@ impl Network {
             random: Seeded::new(seed),
             capabilities,
             hosts: BTreeMap::new(),
+            signers: BTreeMap::new(),
             addresses: BTreeMap::new(),
             links: BTreeMap::new(),
             delays: BTreeMap::new(),
@@ -112,6 +139,8 @@ impl Network {
             next_link: 0,
             next_member: 0,
             sent: 0,
+            carried: BTreeMap::new(),
+            tampers: BTreeMap::new(),
         })
     }
 
@@ -188,7 +217,16 @@ impl Network {
                     let delay = target.map_or(self.delay, |target| self.delay_between(from, target));
                     self.schedule(self.now + delay, Event::Dial { from, address });
                 }
-                Action::Send { link, bytes } => {
+                Action::Send { link, mut bytes } => {
+                    if let Some(tamper) = self.tampers.get_mut(&from) {
+                        tamper(&mut bytes);
+                    }
+                    if wire::kind_of(&bytes) == Some(Kind::Signed)
+                        && let Ok(wire::Decoded { message: Message::Signed(body), .. }) = wire::decode(&bytes)
+                    {
+                        let name = Name { origin: body.origin, incarnation: body.incarnation, sequence: body.sequence };
+                        *self.carried.entry(name).or_default() += 1;
+                    }
                     if let Some(traced) = &mut self.traced {
                         traced.push(Traced::Sent { at: self.now, member: from, link, bytes: bytes.clone() });
                     }
@@ -258,52 +296,110 @@ impl Network {
         if let Some(router) = self.hosts.remove(&member) {
             self.addresses.remove(&router.own().address);
         }
+        self.signers.remove(&member);
     }
 
-    /// Joins a member to one more group.
-    pub fn join(&mut self, member: MemberKey, config: Config) -> Result<(), JoinError> {
-        let Some(router) = self.hosts.get_mut(&member) else {
-            return Err(JoinError::Stopped);
-        };
-        router.join(self.now, &mut self.random, config)?;
+    /// Runs one call of the application into a member's router, then carries out what it asked
+    /// for; `None` when the member is not running.
+    fn call<T>(&mut self, member: MemberKey, call: impl FnOnce(&mut Router, u64, &mut Seeded, &dyn Signer) -> T) -> Option<T> {
+        let router = self.hosts.get_mut(&member)?;
+        let signer = self.signers.get(&member)?;
+        let given = call(router, self.now, &mut self.random, signer.as_ref());
         let actions = router.take_actions();
         self.apply(member, actions);
-        Ok(())
+        Some(given)
     }
 
-    /// Adds a member with a throwaway key, joined to the group of `config`, which starts joining
-    /// through its contacts now.
-    pub fn add(&mut self, config: Config) -> Result<MemberKey, JoinError> {
-        config.validate()?;
-        let mut key = [0; 32];
-        for chunk in key.chunks_mut(8) {
+    /// Joins a member to one more group, with a judge of its own.
+    pub fn join_judged(&mut self, member: MemberKey, config: Config, judge: Box<dyn Judge>) -> Result<(), JoinError> {
+        let joined = self.call(member, |router, now, random, _| router.join(now, random, config, judge));
+        joined.unwrap_or(Err(JoinError::Stopped))
+    }
+
+    /// Joins a member to one more group, whose judge takes every member.
+    pub fn join(&mut self, member: MemberKey, config: Config) -> Result<(), JoinError> {
+        self.join_judged(member, config, Box::new(Everyone))
+    }
+
+    /// The secret of a throwaway key, drawn from the network's generator, for a signer the test
+    /// makes: one seed, one run.
+    pub fn secret(&mut self) -> [u8; 32] {
+        let mut secret = [0; 32];
+        for chunk in secret.chunks_mut(8) {
             chunk.copy_from_slice(&self.random.next_u64().to_le_bytes());
         }
-        let key = MemberKey(key);
+        secret
+    }
+
+    /// Adds a member signing with `signer`, in `incarnation`, joined to the group of `config` with
+    /// `judge`; it starts joining through its contacts now. A member that crashed comes back so,
+    /// in a greater incarnation.
+    pub fn add_with<S: Signer>(
+        &mut self,
+        config: Config,
+        signer: S,
+        judge: Box<dyn Judge>,
+        incarnation: u64,
+    ) -> Result<MemberKey, JoinError> {
+        config.validate()?;
+        let key = signer.key();
+        if self.hosts.contains_key(&key) {
+            return Err(JoinError::AlreadyJoined { group: config.group });
+        }
         self.next_member += 1;
         let address = Address::new(format!("sim/{}", self.next_member).into_bytes()).unwrap_or_else(|_| unreachable!());
-        let router = Router::new(Member { key, address: address.clone() }, self.capabilities);
-        let Ok(router) = router else {
-            unreachable!("the network checked its capabilities when it was made");
+        let router = match Router::new(Member { key, address: address.clone() }, self.capabilities, incarnation) {
+            Ok(router) => router,
+            Err(StartError::Incarnation) => {
+                let range = "1 or more";
+                return Err(JoinError::Config(crate::core::ConfigError { option: "incarnation", value: 0, range }));
+            }
+            Err(_) => unreachable!("the network checked its capabilities when it was made"),
         };
         self.hosts.insert(key, router);
+        self.signers.insert(key, Box::new(signer));
         self.addresses.insert(address, key);
         if self.capabilities.interfaces {
             self.deliver(self.now, key, Input::Link(LinkEvent::Interfaces { up: true }));
         }
-        self.join(key, config)?;
+        self.join_judged(key, config, judge)?;
         Ok(key)
+    }
+
+    /// Adds a member signing with `signer`, in incarnation 1, joined to the group of `config`, whose
+    /// judge takes every member; it starts joining through its contacts now.
+    pub fn add<S: Signer>(&mut self, config: Config, signer: S) -> Result<MemberKey, JoinError> {
+        self.add_with(config, signer, Box::new(Everyone), 1)
+    }
+
+    /// A member publishes a body to a group, with a content name when given.
+    pub fn publish(&mut self, member: MemberKey, group: GroupId, body: Vec<u8>, content: Option<Vec<u8>>) -> Result<Name, PublishError> {
+        let published = self.call(member, |router, now, random, signer| router.publish(now, random, group, signer, body, content));
+        published.unwrap_or(Err(PublishError::Stopped))
+    }
+
+    /// A member sends a body to one neighbour of a group.
+    pub fn send(&mut self, member: MemberKey, group: GroupId, to: MemberKey, body: Vec<u8>) -> Result<(), SendToError> {
+        let sent = self.call(member, |router, now, random, _| router.send(now, random, group, to, body));
+        sent.unwrap_or(Err(SendToError::Stopped))
+    }
+
+    /// A member changes its credential in a group.
+    pub fn credential(&mut self, member: MemberKey, group: GroupId, credential: Option<Vec<u8>>) -> Result<(), JoinError> {
+        let changed = self.call(member, |router, now, random, _| router.credential(now, random, group, credential));
+        changed.unwrap_or(Err(JoinError::Stopped))
+    }
+
+    /// A member's judge changed: every origin of the group is judged again.
+    pub fn judge_again(&mut self, member: MemberKey, group: GroupId) -> Result<(), JoinError> {
+        let judged = self.call(member, |router, now, random, _| router.judge_again(now, random, group));
+        judged.unwrap_or(Err(JoinError::Stopped))
     }
 
     /// Gives a member's group contacts.
     pub fn contacts(&mut self, member: MemberKey, group: GroupId, members: Vec<Member>) -> Result<(), JoinError> {
-        let Some(router) = self.hosts.get_mut(&member) else {
-            return Err(JoinError::Stopped);
-        };
-        router.contacts(self.now, &mut self.random, group, members)?;
-        let actions = router.take_actions();
-        self.apply(member, actions);
-        Ok(())
+        let given = self.call(member, |router, now, random, _| router.contacts(now, random, group, members));
+        given.unwrap_or(Err(JoinError::Stopped))
     }
 
     /// A member leaves every group on purpose, saying goodbye, and stops.
@@ -421,6 +517,17 @@ impl Network {
     /// The messages sent so far, on every link.
     pub fn sent(&self) -> u64 {
         self.sent
+    }
+
+    /// The links a message's body crossed so far, by its name.
+    pub fn carried(&self, name: &Name) -> u64 {
+        self.carried.get(name).copied().unwrap_or(0)
+    }
+
+    /// Makes a member alter every message it sends from now on, as `tamper` says: a member that
+    /// forges what it passes on. Its links still name it; only the bytes change.
+    pub fn tamper(&mut self, member: MemberKey, tamper: impl FnMut(&mut Vec<u8>) + 'static) {
+        self.tampers.insert(member, Box::new(tamper));
     }
 
     /// A running member, as others reach it.

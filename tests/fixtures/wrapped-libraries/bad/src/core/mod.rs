@@ -3,3 +3,4 @@ use getrandom;
 fn now() { tokio::time::Instant::now(); }
 use cygnus_core::Endpoint;
 use cygnus_aws_lc::AwsLc;
+use ed25519_dalek::VerifyingKey;

@@ -81,13 +81,23 @@
 | **neighbour** | A member egregora keeps a link with, in its active view |
 | **active view** | The few neighbours a member keeps links with, chosen by each other |
 | **reserve** | The addresses a member keeps to replace a neighbour that fails |
-| **judge** | The application's answer to one question: is this key a member of the group? |
+| **judge** | The application's answer to one question: is this key, with the credential its messages carry, a member of the group? Yes, no, or hold until it knows |
+| **credential** | Bytes the application gives with its key, which its judge reads — with cygnus, the member's signed record |
+| **content name** | Bytes a publisher gives a message, the same for the same content whoever publishes it, so the group carries that content once |
+| **hop pair** | The sender's incarnation and a count that only grows, carried by every message on a link |
 | **origin** | The member that first published a message |
 | **incarnation** | A number a member raises at every start, and to refute a suspicion; the application keeps it across restarts |
 | **sequence** | The number of a message within its origin's incarnation |
 | **tree** | The links a message's body travels on eagerly; each origin has its own |
 | **eager**, **lazy** | Sending a message's body, or only its name, to a neighbour |
 | **window** | What a member remembers of an origin's sequences, so that it applies each message once |
+| **message** | A body a member published to its group, with its name, its content name when it has one, and its origin's signature |
+| **name** | A message's origin, incarnation and sequence: what a member announces, asks for and applies once |
+| **signer** | What the application hands in to sign as the member: its key, and Ed25519 signatures by it; egregora never holds the secret |
+| **wait** | A body named and not yet received: who named it, who was asked, and its deadline |
+| **announcer** | A neighbour that named a body a member waits for, and may be asked for it |
+| **trial** | A link a request grafts back into an origin's tree, kept only if the body it asked for comes on it |
+| **lane** | What waits for a link that can take no more, in order and bounded, until it can |
 | **beacon** | The small, signed and encrypted message a member sends to a multicast group of its local network so the others can find it |
 | **group key** | The key the owner gives, under which the beacon is encrypted |
 | **seed** | An address the owner configures, to find members where no beacon reaches |

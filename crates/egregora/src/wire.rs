@@ -1,13 +1,17 @@
-//! egregora's protocol, version 1 (`specs/001-links` FR-008, FR-009; `contracts/wire.md`).
+//! egregora's protocol, version 2 (`specs/001-links` FR-008, FR-009, FR-015;
+//! `specs/003-messages`; `contracts/wire.md` of 003).
 //!
 //! Every message is a value of [`Message`], encoded as one definite CBOR array (RFC 8949 §4.2.1)
 //! by egregora's own code, for the one subset it uses: unsigned integers, byte strings and arrays,
 //! every head in its shortest form. The decoder takes only what the encoder writes — a longer head,
 //! an indefinite length, another major type, a wrong item count, an unknown type, a field out of
 //! its bound or a byte after the end is refused, naming the message's type — and is never handed
-//! more than [`MAX_MESSAGE`] bytes (research R5).
+//! more than [`MAX_MESSAGE`] bytes (research R5 of 001). Every message after the hello carries the
+//! sender's hop pair (research R7 of 003).
 
-use std::fmt;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+use core::fmt;
 
 use crate::contract::{Address, GroupId, MAX_ADDRESS, Member, MemberKey};
 
@@ -20,8 +24,34 @@ pub const MAX_VERSIONS: usize = 8;
 /// The longest walk of a join, in hops (`specs/002-views`, *Limits*).
 pub const MAX_HOPS: u8 = 6;
 
-/// The versions of the protocol this build speaks, ascending.
-pub const VERSIONS: &[u64] = &[1];
+/// The versions of the protocol this build speaks, ascending: version 2 alone (research R8 of 003).
+pub const VERSIONS: &[u64] = &[2];
+
+/// The largest body a message carries: a message's bound, less what its own fields take at most
+/// (`specs/003-messages`, *Limits*).
+pub const MAX_BODY: usize = MAX_MESSAGE - 256;
+
+/// The longest content name (`specs/003-messages`, *Limits*).
+pub const MAX_CONTENT: usize = 64;
+
+/// The longest credential (research R6 of 003).
+pub const MAX_CREDENTIAL: usize = 16 * 1024;
+
+/// The most names one frame carries (`specs/003-messages`, *Limits*).
+pub const FRAME_NAMES: usize = 64;
+
+/// The most bytes one frame of names takes, encoded whole (`specs/003-messages`, *Limits*).
+pub const FRAME_BYTES: usize = 16 * 1024;
+
+/// The most sequences one range names, and the window an origin is remembered by
+/// (`specs/003-messages`, *Limits*).
+pub const WINDOW: u64 = 1024;
+
+/// The bytes of an Ed25519 signature.
+pub const SIGNATURE: usize = 64;
+
+/// What the signed bytes of every message begin with, and what never travels (research R3 of 003).
+pub const SIGNING_CONTEXT: &[u8] = b"egregora message v1";
 
 /// The major type of an unsigned integer.
 const UNSIGNED: u8 = 0;
@@ -51,6 +81,20 @@ pub enum Kind {
     Disconnect,
     /// Type 6, a member leaving on purpose.
     Goodbye,
+    /// Type 7, an origin's credential.
+    Credential,
+    /// Type 8, a message a member published, signed.
+    Signed,
+    /// Type 9, a frame of names.
+    Names,
+    /// Type 10, a request for a body.
+    Want,
+    /// Type 11, a link pruned from an origin's tree.
+    Prune,
+    /// Type 12, the answer that a body is no longer kept.
+    Gone,
+    /// Type 13, a body to one neighbour alone.
+    Direct,
 }
 
 impl Kind {
@@ -64,6 +108,13 @@ impl Kind {
             4 => Kind::NeighbourAnswer,
             5 => Kind::Disconnect,
             6 => Kind::Goodbye,
+            7 => Kind::Credential,
+            8 => Kind::Signed,
+            9 => Kind::Names,
+            10 => Kind::Want,
+            11 => Kind::Prune,
+            12 => Kind::Gone,
+            13 => Kind::Direct,
             _ => return None,
         })
     }
@@ -79,17 +130,38 @@ impl Kind {
             Kind::NeighbourAnswer => 4,
             Kind::Disconnect => 5,
             Kind::Goodbye => 6,
+            Kind::Credential => 7,
+            Kind::Signed => 8,
+            Kind::Names => 9,
+            Kind::Want => 10,
+            Kind::Prune => 11,
+            Kind::Gone => 12,
+            Kind::Direct => 13,
         }
     }
 
-    /// The items of a message of this kind, its type included.
+    /// The items of a message of this kind: its type, then for all but the hello the version and
+    /// the hop pair, then its own fields.
     fn items(self) -> u64 {
-        match self {
-            Kind::Unknown => 0,
-            Kind::Hello | Kind::Join | Kind::Neighbour | Kind::NeighbourAnswer => 3,
-            Kind::ForwardJoin => 4,
-            Kind::Disconnect | Kind::Goodbye => 2,
-        }
+        let own = match self {
+            Kind::Unknown => return 0,
+            Kind::Hello => return 3,
+            Kind::Disconnect | Kind::Goodbye => 0,
+            Kind::Join | Kind::Neighbour | Kind::NeighbourAnswer | Kind::Names | Kind::Prune | Kind::Direct => 1,
+            Kind::ForwardJoin | Kind::Credential | Kind::Gone => 2,
+            Kind::Want => 3,
+            Kind::Signed => 6,
+        };
+        4 + own
+    }
+
+    /// Whether a message of this kind is one of the views': the only ones a link's rate limits
+    /// (`specs/001-links` FR-010).
+    pub fn of_the_views(self) -> bool {
+        matches!(
+            self,
+            Kind::Join | Kind::ForwardJoin | Kind::Neighbour | Kind::NeighbourAnswer | Kind::Disconnect | Kind::Goodbye
+        )
     }
 }
 
@@ -105,8 +177,140 @@ impl fmt::Display for Kind {
             Kind::NeighbourAnswer => "neighbour answer",
             Kind::Disconnect => "disconnect",
             Kind::Goodbye => "goodbye",
+            Kind::Credential => "credential",
+            Kind::Signed => "message",
+            Kind::Names => "names",
+            Kind::Want => "want",
+            Kind::Prune => "prune",
+            Kind::Gone => "gone",
+            Kind::Direct => "direct",
         })
     }
+}
+
+/// The sender's hop pair: its incarnation, and the host's count of messages sent, carried by every
+/// message after the hello (`specs/001-links` FR-015).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
+pub struct Hop {
+    /// The sender's incarnation, 1 or more.
+    pub incarnation: u64,
+    /// The host's count, 1 or more, growing with every message.
+    pub count: u64,
+}
+
+/// A content name: 1 to [`MAX_CONTENT`] bytes a publisher gives, the same for the same content
+/// whoever publishes it (`specs/003-messages` FR-010).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Content(Arc<[u8]>);
+
+impl Content {
+    /// A content name, or `None` for no bytes or more than [`MAX_CONTENT`].
+    pub fn new(bytes: &[u8]) -> Option<Content> {
+        (!bytes.is_empty() && bytes.len() <= MAX_CONTENT).then(|| Content(Arc::from(bytes)))
+    }
+
+    /// Its bytes.
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.0
+    }
+
+    /// The bytes it is shared as, with no copy.
+    pub fn shared(&self) -> Arc<[u8]> {
+        Arc::clone(&self.0)
+    }
+}
+
+/// What a request names in an origin's tree: one message by its name there, or one content by its
+/// content name (research R9, R13 of 003).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Selector {
+    /// A message, by its incarnation and sequence.
+    Name {
+        /// The origin's incarnation.
+        incarnation: u64,
+        /// The sequence in it, 1 or more.
+        sequence: u64,
+    },
+    /// A content, by its content name.
+    Content(Content),
+}
+
+/// What a frame of names says one neighbour can give (research R10 of 003).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Announcement {
+    /// Consecutive sequences of one origin's incarnation, `first` to `last`, fewer than
+    /// [`WINDOW`] of them.
+    Range {
+        /// The origin.
+        origin: MemberKey,
+        /// Its incarnation.
+        incarnation: u64,
+        /// The first sequence, 1 or more.
+        first: u64,
+        /// The last, no less than the first.
+        last: u64,
+    },
+    /// One content, in that origin's tree.
+    Content {
+        /// The origin.
+        origin: MemberKey,
+        /// The content name.
+        content: Content,
+    },
+}
+
+impl Announcement {
+    /// The origin whose tree it names.
+    pub fn origin(&self) -> MemberKey {
+        match self {
+            Announcement::Range { origin, .. } | Announcement::Content { origin, .. } => *origin,
+        }
+    }
+
+    /// How many selectors it names: 1 to [`WINDOW`] for one the decoder took.
+    pub fn count(&self) -> u64 {
+        match self {
+            Announcement::Range { first, last, .. } => last.saturating_sub(*first).saturating_add(1),
+            Announcement::Content { .. } => 1,
+        }
+    }
+
+    /// The selectors it names, walked without a list being made.
+    pub fn selectors(&self) -> impl Iterator<Item = Selector> + '_ {
+        let (first, last) = match self {
+            Announcement::Range { first, last, .. } => (*first, *last),
+            Announcement::Content { .. } => (1, 1),
+        };
+        (first..=last).map(move |sequence| match self {
+            Announcement::Range { incarnation, .. } => Selector::Name { incarnation: *incarnation, sequence },
+            Announcement::Content { content, .. } => Selector::Content(content.clone()),
+        })
+    }
+
+    /// The bytes it takes, encoded.
+    pub fn encoded_len(&self) -> usize {
+        let mut out = Vec::with_capacity(96);
+        announcement(&mut out, self);
+        out.len()
+    }
+}
+
+/// A message a member published, as it travels: its name, its content name, its body and its
+/// origin's signature (`specs/003-messages` FR-001, FR-002).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Signed {
+    /// The member that published it.
+    pub origin: MemberKey,
+    /// Its incarnation.
+    pub incarnation: u64,
+    /// Its sequence in that incarnation, 1 or more.
+    pub sequence: u64,
+    /// Its content name, when the publisher gave one.
+    pub content: Option<Content>,
+    /// Its body.
+    pub body: Arc<[u8]>,
+    /// The origin's Ed25519 signature over [`signed_bytes`].
+    pub signature: [u8; SIGNATURE],
 }
 
 /// A message of egregora's protocol.
@@ -145,6 +349,40 @@ pub enum Message {
     Disconnect,
     /// The sender leaves the group on purpose.
     Goodbye,
+    /// An origin's credential, before the first of its messages on the link.
+    Credential {
+        /// The origin.
+        origin: MemberKey,
+        /// The credential, 1 to [`MAX_CREDENTIAL`] bytes.
+        credential: Arc<[u8]>,
+    },
+    /// A message a member published.
+    Signed(Signed),
+    /// Names the sender can give, 1 to [`FRAME_NAMES`] of them.
+    Names(Vec<Announcement>),
+    /// A request for a body.
+    Want {
+        /// The origin whose tree it is asked in.
+        origin: MemberKey,
+        /// What is asked.
+        selector: Selector,
+        /// Whether the link should push that origin's bodies from now on.
+        graft: bool,
+    },
+    /// The receiver's link no longer pushes that origin's bodies.
+    Prune {
+        /// The origin.
+        origin: MemberKey,
+    },
+    /// The sender no longer keeps what was asked.
+    Gone {
+        /// The origin whose tree it was asked in.
+        origin: MemberKey,
+        /// What was asked.
+        selector: Selector,
+    },
+    /// A body to the receiver alone.
+    Direct(Arc<[u8]>),
 }
 
 impl Message {
@@ -158,8 +396,27 @@ impl Message {
             Message::NeighbourAnswer { .. } => Kind::NeighbourAnswer,
             Message::Disconnect => Kind::Disconnect,
             Message::Goodbye => Kind::Goodbye,
+            Message::Credential { .. } => Kind::Credential,
+            Message::Signed(_) => Kind::Signed,
+            Message::Names(_) => Kind::Names,
+            Message::Want { .. } => Kind::Want,
+            Message::Prune { .. } => Kind::Prune,
+            Message::Gone { .. } => Kind::Gone,
+            Message::Direct(_) => Kind::Direct,
         }
     }
+}
+
+/// A message as the decoder read it: for all but the hello, the version and the hop pair it
+/// carries.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Decoded {
+    /// The message.
+    pub message: Message,
+    /// The version; `None` for a hello, which names every version instead.
+    pub version: Option<u64>,
+    /// The sender's hop pair; `None` for a hello.
+    pub hop: Option<Hop>,
 }
 
 /// The rule bytes broke.
@@ -227,6 +484,14 @@ pub enum Cause {
         /// The version the message carries.
         found: u64,
     },
+    /// A hop pair that does not follow the last one: an incarnation below the greatest heard from
+    /// the sender, or a count that did not grow (`specs/001-links` FR-015).
+    Hop {
+        /// The pair found.
+        found: Hop,
+        /// The pair it had to follow.
+        after: Hop,
+    },
     /// Bytes after the last item.
     Trailing {
         /// How many.
@@ -267,6 +532,11 @@ impl fmt::Display for Cause {
             Cause::NotThePeer => write!(f, "a joiner other than the link's peer"),
             Cause::OutOfOrder => write!(f, "a message before the hello, or a second hello"),
             Cause::Version { agreed, found } => write!(f, "version {found} where {agreed} was agreed"),
+            Cause::Hop { found, after } => write!(
+                f,
+                "the hop pair ({}, {}) after ({}, {}): an incarnation that went back, or a count that did not grow",
+                found.incarnation, found.count, after.incarnation, after.count
+            ),
             Cause::Trailing { found } => write!(f, "{found} bytes after the last item"),
         }
     }
@@ -318,39 +588,126 @@ fn member(out: &mut Vec<u8>, value: &Member) {
     bytes(out, value.address.as_bytes());
 }
 
-/// Encodes a message under the agreed `version` — which the hello, naming every version, does not
-/// carry — in the one form the decoder takes.
-pub fn encode(message: &Message, version: u64) -> Vec<u8> {
+/// Appends a selector.
+fn selector(out: &mut Vec<u8>, value: &Selector) {
+    match value {
+        Selector::Name { incarnation, sequence } => {
+            head(out, ARRAY, 3);
+            head(out, UNSIGNED, 0);
+            head(out, UNSIGNED, *incarnation);
+            head(out, UNSIGNED, *sequence);
+        }
+        Selector::Content(content) => {
+            head(out, ARRAY, 2);
+            head(out, UNSIGNED, 1);
+            bytes(out, content.as_bytes());
+        }
+    }
+}
+
+/// Appends an announcement.
+fn announcement(out: &mut Vec<u8>, value: &Announcement) {
+    match value {
+        Announcement::Range { origin, incarnation, first, last } => {
+            head(out, ARRAY, 5);
+            head(out, UNSIGNED, 0);
+            bytes(out, &origin.0);
+            head(out, UNSIGNED, *incarnation);
+            head(out, UNSIGNED, *first);
+            head(out, UNSIGNED, *last);
+        }
+        Announcement::Content { origin, content } => {
+            head(out, ARRAY, 3);
+            head(out, UNSIGNED, 1);
+            bytes(out, &origin.0);
+            bytes(out, content.as_bytes());
+        }
+    }
+}
+
+/// The bytes an origin signs for a message of `group` — never sent: the context, then the encoding
+/// of the group, the origin, the incarnation, the sequence, the content name (empty for none) and
+/// the body (research R3 of 003).
+pub fn signed_bytes(
+    group: GroupId,
+    origin: MemberKey,
+    incarnation: u64,
+    sequence: u64,
+    content: Option<&Content>,
+    body: &[u8],
+) -> Vec<u8> {
+    let mut out = Vec::with_capacity(SIGNING_CONTEXT.len() + 128 + body.len());
+    out.extend_from_slice(SIGNING_CONTEXT);
+    head(&mut out, ARRAY, 6);
+    bytes(&mut out, &group.0);
+    bytes(&mut out, &origin.0);
+    head(&mut out, UNSIGNED, incarnation);
+    head(&mut out, UNSIGNED, sequence);
+    bytes(&mut out, content.map_or(&[][..], Content::as_bytes));
+    bytes(&mut out, body);
+    out
+}
+
+/// Encodes a message under the agreed `version`, with the sender's hop pair — neither of which the
+/// hello, naming every version, carries — in the one form the decoder takes.
+pub fn encode(message: &Message, version: u64, hop: Hop) -> Vec<u8> {
     let kind = message.kind();
-    let mut out = Vec::with_capacity(64);
+    let mut out = Vec::with_capacity(match message {
+        Message::Signed(signed) => signed.body.len() + 192,
+        Message::Direct(body) => body.len() + 32,
+        _ => 64,
+    });
     head(&mut out, ARRAY, kind.items());
     head(&mut out, UNSIGNED, kind.number());
+    if let Message::Hello { group, versions } = message {
+        bytes(&mut out, &group.0);
+        head(&mut out, ARRAY, versions.len() as u64);
+        for each in versions {
+            head(&mut out, UNSIGNED, *each);
+        }
+        return out;
+    }
+    head(&mut out, UNSIGNED, version);
+    head(&mut out, UNSIGNED, hop.incarnation);
+    head(&mut out, UNSIGNED, hop.count);
     match message {
-        Message::Hello { group, versions } => {
-            bytes(&mut out, &group.0);
-            head(&mut out, ARRAY, versions.len() as u64);
-            for each in versions {
-                head(&mut out, UNSIGNED, *each);
-            }
-        }
-        Message::Join { member: joiner } => {
-            head(&mut out, UNSIGNED, version);
-            member(&mut out, joiner);
-        }
+        Message::Hello { .. } | Message::Disconnect | Message::Goodbye => {}
+        Message::Join { member: joiner } => member(&mut out, joiner),
         Message::ForwardJoin { member: joiner, hops } => {
-            head(&mut out, UNSIGNED, version);
             member(&mut out, joiner);
             head(&mut out, UNSIGNED, u64::from(*hops));
         }
-        Message::Neighbour { high } => {
-            head(&mut out, UNSIGNED, version);
-            head(&mut out, UNSIGNED, u64::from(*high));
+        Message::Neighbour { high } => head(&mut out, UNSIGNED, u64::from(*high)),
+        Message::NeighbourAnswer { accepted } => head(&mut out, UNSIGNED, u64::from(*accepted)),
+        Message::Credential { origin, credential } => {
+            bytes(&mut out, &origin.0);
+            bytes(&mut out, credential);
         }
-        Message::NeighbourAnswer { accepted } => {
-            head(&mut out, UNSIGNED, version);
-            head(&mut out, UNSIGNED, u64::from(*accepted));
+        Message::Signed(signed) => {
+            bytes(&mut out, &signed.origin.0);
+            head(&mut out, UNSIGNED, signed.incarnation);
+            head(&mut out, UNSIGNED, signed.sequence);
+            bytes(&mut out, signed.content.as_ref().map_or(&[][..], Content::as_bytes));
+            bytes(&mut out, &signed.body);
+            bytes(&mut out, &signed.signature);
         }
-        Message::Disconnect | Message::Goodbye => head(&mut out, UNSIGNED, version),
+        Message::Names(names) => {
+            head(&mut out, ARRAY, names.len() as u64);
+            for each in names {
+                announcement(&mut out, each);
+            }
+        }
+        Message::Want { origin, selector: asked, graft } => {
+            bytes(&mut out, &origin.0);
+            selector(&mut out, asked);
+            head(&mut out, UNSIGNED, u64::from(*graft));
+        }
+        Message::Prune { origin } => bytes(&mut out, &origin.0),
+        Message::Gone { origin, selector: asked } => {
+            bytes(&mut out, &origin.0);
+            selector(&mut out, asked);
+        }
+        Message::Direct(body) => bytes(&mut out, body),
     }
     out
 }
@@ -409,6 +766,16 @@ impl<'a> Reader<'a> {
         let value = self.head(UNSIGNED)?;
         if value > max {
             return Err(self.fail(start, Cause::OutOfBound { field, found: value, bound }));
+        }
+        Ok(value)
+    }
+
+    /// Reads an unsigned integer of 1 or more, naming the field when it is 0.
+    fn positive(&mut self, field: &'static str) -> Result<u64, Error> {
+        let start = self.at;
+        let value = self.head(UNSIGNED)?;
+        if value == 0 {
+            return Err(self.fail(start, Cause::OutOfBound { field, found: 0, bound: "1 or more" }));
         }
         Ok(value)
     }
@@ -475,6 +842,76 @@ impl<'a> Reader<'a> {
         Ok(self.bounded(field, 1, "0 or 1")? == 1)
     }
 
+    /// Reads a content name of 1 to [`MAX_CONTENT`] bytes.
+    fn content(&mut self) -> Result<Content, Error> {
+        let taken = self.bytes("content name", 1, MAX_CONTENT, "1 to 64 bytes")?;
+        Ok(Content::new(taken).unwrap_or_else(|| unreachable!("bounded above")))
+    }
+
+    /// Reads the head of a selector or an announcement and its form — 0 or 1 —, checking the head's
+    /// count against the form's own.
+    fn form(&mut self, counts: [u64; 2]) -> Result<u64, Error> {
+        let start = self.at;
+        let found = self.head(ARRAY)?;
+        let form = self.bounded("form", 1, "0 or 1")?;
+        let expected = counts[form as usize];
+        if found != expected {
+            return Err(self.fail(start, Cause::Count { expected, found }));
+        }
+        Ok(form)
+    }
+
+    /// Reads a selector.
+    fn selector(&mut self) -> Result<Selector, Error> {
+        if self.form([3, 2])? == 0 {
+            let incarnation = self.positive("incarnation")?;
+            let sequence = self.positive("sequence")?;
+            return Ok(Selector::Name { incarnation, sequence });
+        }
+        Ok(Selector::Content(self.content()?))
+    }
+
+    /// Reads an announcement: a range of fewer than [`WINDOW`] sequences, or one content.
+    fn announcement(&mut self) -> Result<Announcement, Error> {
+        if self.form([5, 3])? == 0 {
+            let origin = MemberKey(self.name("origin")?);
+            let incarnation = self.positive("incarnation")?;
+            let first = self.positive("first sequence")?;
+            let start = self.at;
+            let last = self.head(UNSIGNED)?;
+            if last < first || last - first >= WINDOW {
+                let bound = "the first sequence to 1023 after it";
+                return Err(self.fail(start, Cause::OutOfBound { field: "last sequence", found: last, bound }));
+            }
+            return Ok(Announcement::Range { origin, incarnation, first, last });
+        }
+        let origin = MemberKey(self.name("origin")?);
+        Ok(Announcement::Content { origin, content: self.content()? })
+    }
+
+    /// Reads a frame of names: 1 to [`FRAME_NAMES`] announcements.
+    fn names(&mut self) -> Result<Vec<Announcement>, Error> {
+        let start = self.at;
+        let count = self.head(ARRAY)?;
+        if count == 0 || count > FRAME_NAMES as u64 {
+            return Err(self.fail(start, Cause::OutOfBound { field: "count of names", found: count, bound: "1 to 64" }));
+        }
+        (0..count).map(|_| self.announcement()).collect()
+    }
+
+    /// Reads a published message's fields.
+    fn signed(&mut self) -> Result<Signed, Error> {
+        let origin = MemberKey(self.name("origin")?);
+        let incarnation = self.positive("incarnation")?;
+        let sequence = self.positive("sequence")?;
+        let content = self.bytes("content name", 0, MAX_CONTENT, "0 to 64 bytes")?;
+        let body = self.bytes("body", 0, MAX_BODY, "at most 65 280 bytes")?;
+        let taken = self.bytes("signature", SIGNATURE, SIGNATURE, "64 bytes")?;
+        let mut signature = [0; SIGNATURE];
+        signature.copy_from_slice(taken);
+        Ok(Signed { origin, incarnation, sequence, content: Content::new(content), body: Arc::from(body), signature })
+    }
+
     /// Refuses any byte after the last item.
     fn end(&self) -> Result<(), Error> {
         let left = self.bytes.len() - self.at;
@@ -485,9 +922,17 @@ impl<'a> Reader<'a> {
     }
 }
 
-/// Decodes one message, with the version it carries — `None` for a hello, which names every
-/// version instead — or refuses it, naming its type.
-pub fn decode(bytes: &[u8]) -> Result<(Message, Option<u64>), Error> {
+/// The type of an encoded message, read from its head and its first item alone, or `None` when
+/// they do not read: what an observer counts messages by without decoding them.
+pub fn kind_of(bytes: &[u8]) -> Option<Kind> {
+    let mut reader = Reader { bytes, at: 0, kind: Kind::Unknown };
+    reader.head(ARRAY).ok()?;
+    Kind::of(reader.head(UNSIGNED).ok()?)
+}
+
+/// Decodes one message, with the version and the hop pair it carries — none for a hello, which
+/// names every version instead — or refuses it, naming its type.
+pub fn decode(bytes: &[u8]) -> Result<Decoded, Error> {
     let mut reader = Reader { bytes, at: 0, kind: Kind::Unknown };
     if bytes.len() > MAX_MESSAGE {
         return Err(reader.fail(0, Cause::TooLarge { size: bytes.len(), limit: MAX_MESSAGE }));
@@ -506,9 +951,15 @@ pub fn decode(bytes: &[u8]) -> Result<(Message, Option<u64>), Error> {
         let group = GroupId(reader.name("group")?);
         let versions = reader.versions()?;
         reader.end()?;
-        return Ok((Message::Hello { group, versions }, None));
+        return Ok(Decoded { message: Message::Hello { group, versions }, version: None, hop: None });
+    }
+    if kind == Kind::Names && bytes.len() > FRAME_BYTES {
+        let found = bytes.len() as u64;
+        return Err(reader.fail(0, Cause::OutOfBound { field: "frame of names", found, bound: "16 KiB" }));
     }
     let version = reader.head(UNSIGNED)?;
+    let incarnation = reader.positive("incarnation of the hop")?;
+    let count = reader.positive("count of the hop")?;
     let message = match kind {
         Kind::Join => Message::Join { member: reader.member()? },
         Kind::ForwardJoin => {
@@ -519,121 +970,29 @@ pub fn decode(bytes: &[u8]) -> Result<(Message, Option<u64>), Error> {
         Kind::Neighbour => Message::Neighbour { high: reader.flag("priority")? },
         Kind::NeighbourAnswer => Message::NeighbourAnswer { accepted: reader.flag("answer")? },
         Kind::Disconnect => Message::Disconnect,
-        _ => Message::Goodbye,
+        Kind::Goodbye => Message::Goodbye,
+        Kind::Credential => {
+            let origin = MemberKey(reader.name("origin")?);
+            let credential = reader.bytes("credential", 1, MAX_CREDENTIAL, "1 to 16 KiB")?;
+            Message::Credential { origin, credential: Arc::from(credential) }
+        }
+        Kind::Signed => Message::Signed(reader.signed()?),
+        Kind::Names => Message::Names(reader.names()?),
+        Kind::Want => {
+            let origin = MemberKey(reader.name("origin")?);
+            let selector = reader.selector()?;
+            Message::Want { origin, selector, graft: reader.flag("graft")? }
+        }
+        Kind::Prune => Message::Prune { origin: MemberKey(reader.name("origin")?) },
+        Kind::Gone => {
+            let origin = MemberKey(reader.name("origin")?);
+            Message::Gone { origin, selector: reader.selector()? }
+        }
+        _ => Message::Direct(Arc::from(reader.bytes("body", 0, MAX_BODY, "at most 65 280 bytes")?)),
     };
     reader.end()?;
-    Ok((message, Some(version)))
+    Ok(Decoded { message, version: Some(version), hop: Some(Hop { incarnation, count }) })
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Decodes a lowercase hexadecimal vector.
-    fn unhex(text: &str) -> Vec<u8> {
-        let text: String = text.split_whitespace().collect();
-        (0..text.len()).step_by(2).map(|at| u8::from_str_radix(&text[at..at + 2], 16).unwrap()).collect()
-    }
-
-    /// The fixed member of the vectors: key 0x11 × 32, address "a".
-    fn joiner() -> Member {
-        Member { key: MemberKey([0x11; 32]), address: Address::new(b"a".to_vec()).unwrap() }
-    }
-
-    /// Every message of `contracts/wire.md`, encoded with fixed keys and addresses, byte by byte.
-    fn vectors() -> Vec<(Message, &'static str)> {
-        let key = "5820 1111111111111111111111111111111111111111111111111111111111111111";
-        let group = "5820 2222222222222222222222222222222222222222222222222222222222222222";
-        let member = format!("82 {key} 4161");
-        let leak = |text: String| -> &'static str { Box::leak(text.into_boxed_str()) };
-        vec![
-            (Message::Hello { group: GroupId([0x22; 32]), versions: vec![1, 2] }, leak(format!("83 00 {group} 82 01 02"))),
-            (Message::Join { member: joiner() }, leak(format!("83 01 01 {member}"))),
-            (Message::ForwardJoin { member: joiner(), hops: 6 }, leak(format!("84 02 01 {member} 06"))),
-            (Message::Neighbour { high: true }, "83 03 01 01"),
-            (Message::NeighbourAnswer { accepted: false }, "83 04 01 00"),
-            (Message::Disconnect, "82 05 01"),
-            (Message::Goodbye, "82 06 01"),
-        ]
-    }
-
-    /// Each vector encodes to its bytes and decodes back, with the version for all but the hello.
-    #[test]
-    fn every_message_matches_its_vector() {
-        for (message, expected) in vectors() {
-            let encoded = encode(&message, 1);
-            assert_eq!(encoded, unhex(expected), "{:?}", message.kind());
-            let version = if message.kind() == Kind::Hello { None } else { Some(1) };
-            assert_eq!(decode(&encoded), Ok((message, version)));
-        }
-    }
-
-    /// The non-shortest form of every message's first head is refused, as is a longer version.
-    #[test]
-    fn a_longer_head_is_refused() {
-        for (message, _) in vectors() {
-            let mut encoded = encode(&message, 1);
-            let count = encoded[0] & 0x1f;
-            encoded.splice(0..1, [0x98, count]);
-            let error = decode(&encoded).unwrap_err();
-            assert_eq!(error.cause, Cause::NotShortest { value: u64::from(count) }, "{:?}", message.kind());
-        }
-        let error = decode(&unhex("83 03 18 01 01")).unwrap_err();
-        assert_eq!((error.kind, error.offset, error.cause), (Kind::Neighbour, 2, Cause::NotShortest { value: 1 }));
-    }
-
-    /// Every other broken form is refused, naming the type and the rule.
-    #[test]
-    fn broken_messages_are_refused() {
-        let cases: [(&str, Kind, Cause); 11] = [
-            ("9f 03 01 01 ff", Kind::Unknown, Cause::Indefinite),
-            ("a3 03 01 01", Kind::Unknown, Cause::MajorType { expected: ARRAY, found: 5 }),
-            ("84 03 01 01 00", Kind::Neighbour, Cause::Count { expected: 3, found: 4 }),
-            ("83 07 01 01", Kind::Unknown, Cause::UnknownType { found: 7 }),
-            ("83 03 01 02", Kind::Neighbour, Cause::OutOfBound { field: "priority", found: 2, bound: "0 or 1" }),
-            ("83 03 01 01 00", Kind::Neighbour, Cause::Trailing { found: 1 }),
-            ("83 03 01", Kind::Neighbour, Cause::Truncated),
-            ("83 00 5801 22 81 01", Kind::Hello, Cause::NotShortest { value: 1 }),
-            ("83 00 41 22 81 01", Kind::Hello, Cause::OutOfBound { field: "group", found: 1, bound: "32 bytes" }),
-            ("82 05 61", Kind::Disconnect, Cause::MajorType { expected: UNSIGNED, found: 3 }),
-            ("83 04 01 1c", Kind::NeighbourAnswer, Cause::Reserved { info: 28 }),
-        ];
-        for (bytes, kind, cause) in cases {
-            let error = decode(&unhex(bytes)).unwrap_err();
-            assert_eq!((error.kind, error.cause), (kind, cause), "{bytes}");
-        }
-    }
-
-    /// A walk over 6 hops, an address over 256 bytes, and versions out of order, repeated, none
-    /// or more than eight are each refused.
-    #[test]
-    fn fields_out_of_their_bound_are_refused() {
-        let walk = encode(&Message::ForwardJoin { member: joiner(), hops: 7 }, 1);
-        assert_eq!(decode(&walk).unwrap_err().cause, Cause::OutOfBound { field: "hops left", found: 7, bound: "0 to 6" });
-
-        let mut long = encode(&Message::Join { member: joiner() }, 1);
-        long.truncate(long.len() - 2);
-        long.extend_from_slice(&[0x59, 0x01, 0x01]);
-        long.extend_from_slice(&[0; 257]);
-        let error = decode(&long).unwrap_err();
-        assert_eq!(error.cause, Cause::OutOfBound { field: "address", found: 257, bound: "at most 256 bytes" });
-
-        let group = GroupId([0x22; 32]);
-        for (versions, cause) in [
-            (vec![2, 1], Cause::Unordered),
-            (vec![1, 1], Cause::Unordered),
-            (vec![], Cause::OutOfBound { field: "count of versions", found: 0, bound: "1 to 8" }),
-            ((1..=9).collect(), Cause::OutOfBound { field: "count of versions", found: 9, bound: "1 to 8" }),
-        ] {
-            let hello = encode(&Message::Hello { group, versions }, 0);
-            assert_eq!(decode(&hello).unwrap_err().cause, cause);
-        }
-    }
-
-    /// Bytes over 64 KiB are refused before a byte of them is read.
-    #[test]
-    fn a_message_over_the_bound_is_refused_unread() {
-        let error = decode(&vec![0xff; MAX_MESSAGE + 1]).unwrap_err();
-        assert_eq!(error, Error { kind: Kind::Unknown, offset: 0, cause: Cause::TooLarge { size: 65_537, limit: 65_536 } });
-    }
-}
+mod tests;

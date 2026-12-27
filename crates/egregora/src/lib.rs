@@ -8,7 +8,12 @@
 //! the feature of that name, on by default — is the default network layer: every link a connection
 //! cygnus proved and admitted.
 //!
-//! This is step 0.1: links and views. See `specs/001-links` and `specs/002-views`.
+//! A member says something once and the whole group hears it: each message signed by its origin,
+//! checked — its signature, and whether the application's judge takes its origin — before it is
+//! applied or passed on, and carried along a tree per origin, its body crossing each link once.
+//!
+//! This is step 0.2: links, views and messages. See `specs/001-links`, `specs/002-views` and
+//! `specs/003-messages`.
 
 #![forbid(unsafe_code)]
 
@@ -18,6 +23,7 @@ pub mod contract;
 pub mod core;
 #[cfg(feature = "cygnus")]
 pub mod cygnus;
+pub mod messages;
 pub mod random;
 #[cfg(feature = "tokio")]
 pub mod runtime;
@@ -32,6 +38,7 @@ pub use contract::{
     SendError, StartError,
 };
 pub use core::{Config, ConfigError, Counts, Dropped, GroupEvent, JoinError, Views};
+pub use messages::{Judge, Limits, Name, PublishError, Refusals, SendToError, Signer, Verdict};
 #[cfg(feature = "os-random")]
 pub use random::OsRandom;
 pub use random::{Random, Seeded};

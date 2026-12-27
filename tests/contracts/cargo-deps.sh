@@ -32,10 +32,11 @@ failures=0
 # reason is beside it in the manifest and in the research of the feature that
 # brought it (specs/001-links/features/001-links-and-views/research.md, R10;
 # cygnus-core and cygnus-aws-lc: R10 and R11 of
-# specs/001-links/features/005-cygnus-adapter/research.md). The tests take one
+# specs/001-links/features/005-cygnus-adapter/research.md; ed25519-dalek: R3 of
+# specs/003-messages/features/007-messages/research.md). The tests take one
 # crate of their own: cygnus's backend on AWS-LC, so that no build of the
 # library holds a cryptographic backend.
-egregora_dependencies="tokio getrandom thiserror cygnus-core"
+egregora_dependencies="tokio getrandom thiserror cygnus-core ed25519-dalek"
 egregora_build=""
 egregora_dev="cygnus-aws-lc"
 

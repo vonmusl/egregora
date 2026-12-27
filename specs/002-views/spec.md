@@ -200,7 +200,7 @@ The application watches its member's neighbours and reserve, to show them to a p
 - **FR-010** `[implemented]` — The system MUST bound every view and every exchange by the table *Limits*, the configuration setting the sizes within their ranges, validated whole; and refuse a join that walks longer than the table allows.
   - **Standard**: [NIST-800-53] SC-5 · [NIST-800-53] SI-10 (clause not verified)
   - **Code**: `crates/egregora/src/core/mod.rs` · `crates/egregora/src/views.rs` · `crates/egregora/src/wire.rs`
-  - **Test**: `crates/egregora/src/runtime/tests.rs` · `crates/egregora/src/wire.rs`
+  - **Test**: `crates/egregora/src/runtime/tests.rs` · `crates/egregora/src/wire/tests.rs`
 - **FR-011** `[implemented]` — The system MUST report every failure of this domain as a typed error of its module that says the operation — join, take, drop, ask, dial, leave —, the member's key and address where they are known, the cause, and the limit involved.
   - **Standard**: [NIST-800-53] SI-11 (clause not verified)
   - **Code**: `crates/egregora/src/views.rs` · `crates/egregora/src/core/mod.rs`

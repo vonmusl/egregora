@@ -7,6 +7,11 @@
 //! slows the network layer rather than growing a queue. The application holds a [`Host`] and one
 //! [`Group`] per group; each call is a message to the task, and every subscription is fed from it,
 //! so nothing slips between the views a subscription starts with and the changes after.
+//!
+//! The task holds the member's signer, checked once at start, and signs what the member publishes
+//! with it (`specs/003-messages` FR-002). A message the adapter refuses for being full goes back to
+//! the core with every later one to the same link, and waits there until the adapter says the link
+//! takes more (`specs/001-links` FR-016).
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -14,8 +19,9 @@ use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::Instant;
 
-use crate::contract::{Action, Adapter, CloseReason, GroupId, LinkEvent, Member, StartError};
+use crate::contract::{Action, Adapter, CloseReason, GroupId, LinkEvent, LinkId, Member, MemberKey, StartError};
 use crate::core::{Config, Counts, GroupEvent, Input, JoinError, Router};
+use crate::messages::{Judge, Name, PublishError, SendToError, Signer, signed};
 use crate::random::Random;
 
 /// The adapter's events the driver holds before the adapter waits (`specs/001-links`, research
@@ -96,7 +102,11 @@ pub enum SubscribeError {
 
 /// A call from the application to the host's task.
 enum Call {
-    Join { config: Config, reply: oneshot::Sender<Result<(), JoinError>> },
+    Join { config: Config, judge: Box<dyn Judge>, reply: oneshot::Sender<Result<(), JoinError>> },
+    Publish { group: GroupId, body: Vec<u8>, content: Option<Vec<u8>>, reply: oneshot::Sender<Result<Name, PublishError>> },
+    Send { group: GroupId, to: MemberKey, body: Vec<u8>, reply: oneshot::Sender<Result<(), SendToError>> },
+    Credential { group: GroupId, credential: Option<Vec<u8>>, reply: oneshot::Sender<Result<(), JoinError>> },
+    JudgeAgain { group: GroupId, reply: oneshot::Sender<Result<(), JoinError>> },
     Contacts { group: GroupId, members: Vec<Member>, reply: oneshot::Sender<Result<(), JoinError>> },
     Leave { group: GroupId, reply: oneshot::Sender<Result<(), JoinError>> },
     Subscribe { group: GroupId, reply: oneshot::Sender<Result<Subscription, SubscribeError>> },
@@ -116,18 +126,22 @@ impl Subscription {
     }
 }
 
-/// The task's state: the core, the adapter, the draws, the timers and the subscribers.
-struct Driver<A: Adapter, R: Random> {
+/// The task's state: the core, the adapter, the draws, the signer, the timers and the subscribers.
+struct Driver<A: Adapter, R: Random, S: Signer> {
     router: Router,
     adapter: A,
+    /// Whether the adapter declared that a link it refused for being full reports when it takes
+    /// more.
+    ready: bool,
     random: R,
+    signer: S,
     start: Instant,
     timers: BTreeMap<(u64, u64), crate::contract::TimerKind>,
     order: u64,
     subscribers: BTreeMap<GroupId, Vec<mpsc::Sender<GroupEvent>>>,
 }
 
-impl<A: Adapter, R: Random> Driver<A, R> {
+impl<A: Adapter, R: Random, S: Signer> Driver<A, R, S> {
     /// The core's time: monotonic milliseconds since the host started.
     fn now(&self) -> u64 {
         self.start.elapsed().as_millis() as u64
@@ -141,22 +155,37 @@ impl<A: Adapter, R: Random> Driver<A, R> {
         }
     }
 
-    /// Carries out every action the core asked for, until it asks for none: a message the adapter
-    /// cannot send closes its link, which the core hears of at once.
+    /// Carries out every action the core asked for, until it asks for none. A message the adapter
+    /// refuses for being full goes back to the core, with every later message to the same link of
+    /// the same batch, in order, before anything else reaches the core; any other refusal closes
+    /// its link, which the core hears of at once (001 FR-016).
     fn carry_out(&mut self) {
         loop {
             let actions = self.router.take_actions();
             if actions.is_empty() {
                 return;
             }
+            let mut full: BTreeMap<LinkId, Vec<Vec<u8>>> = BTreeMap::new();
             for action in actions {
                 match action {
                     Action::Dial(address) => self.adapter.dial(&address),
                     Action::Send { link, bytes } => {
-                        if let Err(error) = self.adapter.send(link, bytes) {
-                            let event = LinkEvent::Closed { link, reason: CloseReason::Network(error.cause) };
-                            let now = self.now();
-                            self.router.handle(now, &mut self.random, Input::Link(event));
+                        if let Some(waiting) = full.get_mut(&link) {
+                            waiting.push(bytes);
+                            continue;
+                        }
+                        match self.adapter.send(link, bytes) {
+                            Ok(()) => {}
+                            Err(error) => match error.full.filter(|_| self.ready) {
+                                Some(bytes) => {
+                                    full.insert(link, vec![bytes]);
+                                }
+                                None => {
+                                    let event = LinkEvent::Closed { link, reason: CloseReason::Network(error.cause) };
+                                    let now = self.now();
+                                    self.router.handle(now, &mut self.random, Input::Link(event));
+                                }
+                            },
                         }
                     }
                     Action::Close { link, reason } => self.adapter.close(link, &reason),
@@ -166,6 +195,10 @@ impl<A: Adapter, R: Random> Driver<A, R> {
                     }
                     Action::Event { group, event } => self.publish(group, event),
                 }
+            }
+            let now = self.now();
+            for (link, messages) in full {
+                self.router.handle(now, &mut self.random, Input::Full { link, messages });
             }
         }
     }
@@ -195,8 +228,21 @@ impl<A: Adapter, R: Random> Driver<A, R> {
     fn call(&mut self, call: Call) {
         let now = self.now();
         match call {
-            Call::Join { config, reply } => {
-                let _ = reply.send(self.router.join(now, &mut self.random, config));
+            Call::Join { config, judge, reply } => {
+                let _ = reply.send(self.router.join(now, &mut self.random, config, judge));
+            }
+            Call::Publish { group, body, content, reply } => {
+                let published = self.router.publish(now, &mut self.random, group, &self.signer, body, content);
+                let _ = reply.send(published);
+            }
+            Call::Send { group, to, body, reply } => {
+                let _ = reply.send(self.router.send(now, &mut self.random, group, to, body));
+            }
+            Call::Credential { group, credential, reply } => {
+                let _ = reply.send(self.router.credential(now, &mut self.random, group, credential));
+            }
+            Call::JudgeAgain { group, reply } => {
+                let _ = reply.send(self.router.judge_again(now, &mut self.random, group));
             }
             Call::Contacts { group, members, reply } => {
                 let _ = reply.send(self.router.contacts(now, &mut self.random, group, members));
@@ -235,7 +281,7 @@ async fn until(deadline: Option<Instant>) {
 
 /// The host's task: the adapter's events, the application's calls and the timers, one at a time,
 /// each followed by the actions it caused.
-async fn run<A: Adapter, R: Random>(mut driver: Driver<A, R>, mut events: mpsc::Receiver<LinkEvent>, mut calls: mpsc::Receiver<Call>) {
+async fn run<A: Adapter, R: Random, S: Signer>(mut driver: Driver<A, R, S>, mut events: mpsc::Receiver<LinkEvent>, mut calls: mpsc::Receiver<Call>) {
     loop {
         let next = driver.timers.first_key_value().map(|((at, _), _)| driver.start + Duration::from_millis(*at));
         tokio::select! {
@@ -272,15 +318,29 @@ pub struct Host {
 
 impl Host {
     /// Starts the host's task on the current tokio runtime, over an adapter whose capabilities
-    /// meet the contract — refused, naming each missing one, when they do not (001 FR-002).
-    pub fn start(adapter: impl Adapter, events: EventsReceiver, random: impl Random) -> Result<Host, StartError> {
+    /// meet the contract, for the member in its `incarnation` — which the application keeps across
+    /// starts, greater at each —, signing with `signer`. Refused, naming why, when a capability is
+    /// missing, the incarnation is 0, or the signer names another key than the adapter's member or
+    /// does not sign with the key it names (001 FR-002, FR-015; 003 FR-002).
+    pub fn start<S: Signer>(
+        adapter: impl Adapter,
+        events: EventsReceiver,
+        random: impl Random,
+        signer: S,
+        incarnation: u64,
+    ) -> Result<Host, StartError> {
         let runtime = tokio::runtime::Handle::try_current().map_err(|_| StartError::NoRuntime)?;
-        let router = Router::new(adapter.local(), adapter.capabilities())?;
+        let local = adapter.local();
+        signed::probe(&signer, local.key).map_err(|cause| StartError::Signer { cause: cause.to_string() })?;
+        let capabilities = adapter.capabilities();
+        let router = Router::new(local, capabilities, incarnation)?;
         let (calls, receiver) = mpsc::channel(CALLS);
         let driver = Driver {
             router,
             adapter,
+            ready: capabilities.ready,
             random,
+            signer,
             start: Instant::now(),
             timers: BTreeMap::new(),
             order: 0,
@@ -290,11 +350,12 @@ impl Host {
         Ok(Host { calls })
     }
 
-    /// Joins a group, validating its configuration whole first (002 FR-010).
-    pub async fn join(&self, config: Config) -> Result<Group, JoinError> {
+    /// Joins a group, validating its configuration whole first (002 FR-010, 003 FR-017), with the
+    /// application's judge of who belongs to it (003 FR-004).
+    pub async fn join(&self, config: Config, judge: Box<dyn Judge>) -> Result<Group, JoinError> {
         let group = config.group;
         let (reply, answer) = oneshot::channel();
-        self.calls.send(Call::Join { config, reply }).await.map_err(|_| JoinError::Stopped)?;
+        self.calls.send(Call::Join { config, judge, reply }).await.map_err(|_| JoinError::Stopped)?;
         answer.await.map_err(|_| JoinError::Stopped)??;
         Ok(Group { id: group, calls: self.calls.clone() })
     }
@@ -326,7 +387,41 @@ impl Group {
         answer.await.map_err(|_| JoinError::Stopped)?
     }
 
-    /// What the group counted: messages dropped above a link's rate, links refused over the limit.
+    /// Publishes a body to the whole group, with a content name when given: signed, numbered from 1
+    /// in the member's incarnation, and given back by its name (003 FR-001, FR-010).
+    pub async fn publish(&self, body: Vec<u8>, content: Option<Vec<u8>>) -> Result<Name, PublishError> {
+        let (reply, answer) = oneshot::channel();
+        let call = Call::Publish { group: self.id, body, content, reply };
+        self.calls.send(call).await.map_err(|_| PublishError::Stopped)?;
+        answer.await.map_err(|_| PublishError::Stopped)?
+    }
+
+    /// Sends a body to one neighbour alone, never passed on (003 FR-014).
+    pub async fn send(&self, to: MemberKey, body: Vec<u8>) -> Result<(), SendToError> {
+        let (reply, answer) = oneshot::channel();
+        self.calls.send(Call::Send { group: self.id, to, body, reply }).await.map_err(|_| SendToError::Stopped)?;
+        answer.await.map_err(|_| SendToError::Stopped)?
+    }
+
+    /// Changes the member's credential, sent to each neighbour again before its next message (003
+    /// FR-005).
+    pub async fn credential(&self, credential: Option<Vec<u8>>) -> Result<(), JoinError> {
+        let (reply, answer) = oneshot::channel();
+        let call = Call::Credential { group: self.id, credential, reply };
+        self.calls.send(call).await.map_err(|_| JoinError::Stopped)?;
+        answer.await.map_err(|_| JoinError::Stopped)?
+    }
+
+    /// Tells the group its judge changed: every origin is judged again, and the messages held with
+    /// it (003 FR-004).
+    pub async fn judge_again(&self) -> Result<(), JoinError> {
+        let (reply, answer) = oneshot::channel();
+        self.calls.send(Call::JudgeAgain { group: self.id, reply }).await.map_err(|_| JoinError::Stopped)?;
+        answer.await.map_err(|_| JoinError::Stopped)?
+    }
+
+    /// What the group counted: messages dropped above a link's rate, links refused over the limit,
+    /// and what its messages refused, by reason.
     pub async fn counts(&self) -> Result<Counts, Stopped> {
         let (reply, answer) = oneshot::channel();
         self.calls.send(Call::Counts { group: self.id, reply }).await.map_err(|_| Stopped)?;

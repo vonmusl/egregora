@@ -159,16 +159,20 @@ simple and replaceable (T7, G6).
 
 ### IV. Only Members Are Heard
 
-Every message a member originates is **signed by its author's Ed25519 key** ([RFC-8032]), under a
-context of its own, over one canonical encoding; and every member that receives it checks the
-signature and **judges the author** — is this key a member of the group? — **before it acts on the
-message, and before it passes it on**.
+Every message that travels beyond the link it was sent on is **signed by the Ed25519 key of the member
+that published it** ([RFC-8032]), under a context of its own, over one canonical encoding that names its
+group; and every member that receives it checks the signature and **judges the author** — is this key,
+with the credential it carries, a member of the group? — **before it acts on the message, and before it
+passes it on**. A body handed to one neighbour, which goes no farther than their link, is proven by the
+link that carries it.
 
 - **Checked before relayed, always.** No message reaches a neighbour's queue before its author is
   judged and its signature checked; egregora never relays first and checks later.
 - **The judge is pluggable.** Whether a key belongs to the group is a question the application
-  answers through an interface — with cygnus, by the same chains that admit its links —, and egregora asks
-  it of every author, not only of the neighbour that delivered the message.
+  answers through an interface — yes, no, or hold until it knows —, from the key and the credential the
+  author's messages carry once on each link: with cygnus, the member's signed record and the chain that
+  admits its links. egregora asks it of every author, not only of the neighbour that delivered the
+  message.
 - **What a member says of itself, only it says.** A member's record, its goodbye and the answer to a
   suspicion against it carry its own signature; a neighbour can carry them, never forge them.
 
@@ -197,8 +201,8 @@ A message published once **reaches every member the group can reach, crossing ea
 - **Repair follows events.** A body that does not arrive is asked for when the link it was expected on
   falls, or when a safety timer drawn from the link's round-trip time runs out — the one timer the
   repair has.
-- **The cheaper path first.** When the network layer says what a path costs, the tree prefers a local
-  link to a direct one, and a direct one to a relayed one.
+- **The cheaper path first.** When the network layer says what a path costs, the tree prefers a direct
+  link to a relayed one, and, between two of a kind, the one with the shorter round trip.
 
 **Why:** flooding every message to every neighbour wastes the links a small machine has least of; a
 single tree for the whole group breaks wherever it is far from the source ([LIT-ANTI-ENTROPY]).
@@ -323,8 +327,9 @@ egregora's own cryptography is **Ed25519, and only Ed25519, for every signature*
 [RFC-8032]) — no configuration chooses another — and, for the beacon alone, an authenticated cipher
 from a closed list: **ChaCha20-Poly1305** ([RFC-8439]), the default, or **AES-256-GCM**
 ([NIST-800-38D]), which the owner may choose. Bernstein's primitives win where the choice is free
-([LIT-DUAL-EC], [LIT-SAFECURVES]). The implementation is aws-lc-rs ([LIT-AWS-LC]), the backend cygnus
-uses; another enters only by the maintainer's decision, written as an Accepted Deviation of the
+([LIT-DUAL-EC], [LIT-SAFECURVES]). Signatures are ed25519-dalek's ([LIT-ED25519-DALEK]), checked
+strictly, as merkv's and cygnus's are; the beacon's cipher is aws-lc-rs's ([LIT-AWS-LC]). Another
+implementation enters only by the maintainer's decision, written as an Accepted Deviation of the
 specification that uses it. A nonce never repeats under a key. A signer the application plugs in is
 its own, and still signs with Ed25519.
 
@@ -471,8 +476,9 @@ They admit no exception, and every plan is checked against each one.
 3. **No cryptographic implementation without a public audit enters without the maintainer's
    decision**, and none is replaced without asking.
 4. **egregora makes no key, persists nothing, and its core opens nothing** (Principle I).
-5. **Nothing unchecked is relayed or delivered** (Principle IV): no message reaches a neighbour's queue
-   or the application before its author is judged and its signature checked.
+5. **Nothing unchecked is relayed or delivered** (Principle IV): no message that travels beyond the link
+   it was sent on reaches a neighbour's queue or the application before its author is judged and its
+   signature checked.
 6. **A link that does not keep the contract is refused** (Principle III).
 7. **Every input from outside has a bound** (Principle IX).
 8. **The core does no input or output** (Principle I): networks and discovery media are reached only
@@ -635,4 +641,4 @@ violation passes only when justified in *Complexity Tracking* and accepted by th
 day-to-day working rules — commands, code conventions, the PR process — are in
 [`AGENTS.md`](../../AGENTS.md), which is subordinate to this document.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-26
+**Version**: 2.0.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-27

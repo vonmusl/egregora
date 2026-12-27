@@ -5,7 +5,7 @@ use crate::contract::{CloseReason, GroupId, TimerKind};
 use crate::core::GroupEvent;
 use crate::core::links::{HELLO_DEADLINE, MAX_LINKS};
 use crate::testing::{Bench, GROUP, closes, events, key, member, sent};
-use crate::wire::{self, Cause, Kind, MAX_MESSAGE, Message};
+use crate::wire::{self, Cause, Hop, Kind, MAX_MESSAGE, Message};
 
 /// The close of a broken message, naming its type and its rule.
 fn malformed(kind: Kind, cause: Cause) -> CloseReason {
@@ -40,7 +40,7 @@ fn crossed_dials_keep_the_greater_keys_dial() {
     let ours = bench.open(Some(key(150)), &member(150).address, true);
     let actions = bench.take();
     assert_eq!(closes(&actions), vec![(ours, CloseReason::Duplicate)]);
-    assert_eq!(sent(&actions, theirs), vec![Message::Hello { group: GROUP, versions: vec![1] }, Message::Join { member: member(100) }]);
+    assert_eq!(sent(&actions, theirs), vec![Message::Hello { group: GROUP, versions: vec![2] }, Message::Join { member: member(100) }]);
 }
 
 /// The same, where the bench's key is the greater: its own dial stays.
@@ -52,7 +52,7 @@ fn crossed_dials_keep_the_own_dial_when_its_key_is_greater() {
     let ours = bench.open(Some(key(50)), &member(50).address, true);
     let actions = bench.take();
     assert_eq!(closes(&actions), vec![(theirs, CloseReason::Duplicate)]);
-    assert_eq!(sent(&actions, ours), vec![Message::Hello { group: GROUP, versions: vec![1] }]);
+    assert_eq!(sent(&actions, ours), vec![Message::Hello { group: GROUP, versions: vec![2] }]);
 }
 
 /// A member that dials again while its older link is still open here keeps the newer.
@@ -77,9 +77,9 @@ fn hellos_that_do_not_agree_close_the_link() {
     let stranger = bench.open(Some(key(9)), &member(9).address, false);
     bench.hello(stranger, other);
     let versionless = bench.open(Some(key(10)), &member(10).address, false);
-    bench.send(versionless, Message::Hello { group: GROUP, versions: vec![2, 3] });
+    bench.send(versionless, Message::Hello { group: GROUP, versions: vec![3, 4] });
     let unordered = bench.open(Some(key(11)), &member(11).address, false);
-    bench.bytes(unordered, wire::encode(&Message::Hello { group: GROUP, versions: vec![2, 1] }, 0));
+    bench.bytes(unordered, wire::encode(&Message::Hello { group: GROUP, versions: vec![2, 1] }, 0, Hop::default()));
     let silent = bench.open(Some(key(12)), &member(12).address, false);
     bench.fire(TimerKind::Hello(silent));
     let early = bench.open(Some(key(13)), &member(13).address, false);
@@ -87,7 +87,7 @@ fn hellos_that_do_not_agree_close_the_link() {
     let twice = bench.inbound(14);
     bench.hello(twice, GROUP);
     let versioned = bench.inbound(15);
-    bench.bytes(versioned, wire::encode(&Message::Neighbour { high: true }, 2));
+    bench.bytes(versioned, wire::encode(&Message::Neighbour { high: true }, 3, Hop { incarnation: 1, count: 1 }));
     let dialed = bench.open(Some(key(5)), &member(5).address, true);
     bench.hello(dialed, other);
 
@@ -96,12 +96,12 @@ fn hellos_that_do_not_agree_close_the_link() {
         closes(&bench.take()),
         vec![
             (stranger, CloseReason::OtherGroup { theirs: other }),
-            (versionless, CloseReason::NoCommonVersion { ours: vec![1], theirs: vec![2, 3] }),
+            (versionless, CloseReason::NoCommonVersion { ours: vec![2], theirs: vec![3, 4] }),
             (unordered, CloseReason::Malformed { error: unordered_error }),
             (silent, CloseReason::HelloDeadline { limit_ms: HELLO_DEADLINE }),
             (early, malformed(Kind::Goodbye, Cause::OutOfOrder)),
             (twice, malformed(Kind::Hello, Cause::OutOfOrder)),
-            (versioned, malformed(Kind::Neighbour, Cause::Version { agreed: 1, found: 2 })),
+            (versioned, malformed(Kind::Neighbour, Cause::Version { agreed: 2, found: 3 })),
             (dialed, CloseReason::OtherGroup { theirs: other }),
         ]
     );
@@ -131,7 +131,7 @@ fn an_oversized_or_broken_message_closes_its_link_and_no_other() {
     let fine = bench.inbound(3);
     bench.take();
     bench.bytes(large, vec![0; MAX_MESSAGE + 1]);
-    bench.bytes(broken, vec![0x83, 0x03, 0x01]);
+    bench.bytes(broken, vec![0x85, 0x03, 0x02]);
     bench.send(fine, Message::Neighbour { high: true });
     let actions = bench.take();
     let truncated = wire::Error { kind: Kind::Neighbour, offset: 3, cause: Cause::Truncated };
@@ -145,13 +145,13 @@ fn an_oversized_or_broken_message_closes_its_link_and_no_other() {
     assert_eq!(sent(&actions, fine), vec![Message::NeighbourAnswer { accepted: true }]);
 }
 
-/// A link may send 64 messages in a burst — its hello among them — and 64 a second after: the rest
-/// is dropped and counted, with no timer.
+/// A link may send 64 messages of the views in a burst — its hello not among them — and 64 a second
+/// after: the rest is dropped and counted, with no timer.
 #[test]
 fn a_link_above_its_rate_is_dropped_and_counted() {
     let mut bench = Bench::joined(|_| {});
     let link = bench.inbound(1);
-    for _ in 0..63 {
+    for _ in 0..64 {
         bench.send(link, Message::NeighbourAnswer { accepted: false });
     }
     assert_eq!(bench.router.counts(GROUP).unwrap().dropped_messages, 0);

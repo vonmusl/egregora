@@ -25,10 +25,10 @@
 | `specs/status.sh` | What the specification still asks for, by domain |
 | `specs/NNN-<domain>/` | One domain: `spec.md`, `checklists/`, and the plans of its features under `features/` |
 | `Cargo.toml`, `Cargo.lock` | The workspace and every locked package |
-| `crates/egregora/` | The library: the contract, the wire, the core with its links, the views, randomness, the simulated network, the driver on tokio and cygnus's adapter — one module each, one document each in `docs/` |
+| `crates/egregora/` | The library: the contract, the wire, the core with its links and lanes, the views, the messages, randomness, the simulated network, the driver on tokio and cygnus's adapter — one module each, one document each in `docs/`; each module's unit tests in a `tests.rs` beside it |
 | `crates/egregora/README.md` | The library's page on crates.io: its modules, cygnus's adapter, its features and its status, with links into the repository |
 | `crates/egregora/LICENSE` | A link to `LICENSE`, so the published library carries its terms |
-| `crates/egregora/tests/` | The suites that use only the public interface: the groups' scenarios on the simulated network |
+| `crates/egregora/tests/` | The suites that use only the public interface: the groups' scenarios on the simulated network, the timed ones run alone |
 | `image/Containerfile` | The one build image: a pinned Alpine and a pinned Rust, nothing egregora builds |
 | `tests/run.sh` | Every contract, then the native suites |
 | `tests/native.sh` | The native suites, in the build image, with no network |

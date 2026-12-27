@@ -5,15 +5,18 @@
 //! group — another group's closes the link. From then on each link belongs to one group, carries
 //! only its messages, and every action a group asks for passes through here on its way out.
 
-use std::collections::BTreeMap;
+use alloc::boxed::Box;
+use alloc::collections::BTreeMap;
+use alloc::vec::Vec;
 
 use crate::contract::{
     Action, Address, Capabilities, CloseReason, GroupId, LinkEvent, LinkId, Member, MemberKey, StartError, TimerKind,
 };
-use crate::core::links::{HELLO_DEADLINE, MAX_LINKS};
+use crate::core::links::{HELLO_DEADLINE, Hops, MAX_LINKS};
 use crate::core::{Config, ConfigError, Counts, Ctx, Group, JoinError, MAX_CONTACTS, Views};
+use crate::messages::{Judge, Name, PublishError, SendToError, Signer};
 use crate::random::Random;
-use crate::wire::{self, Cause, MAX_MESSAGE, Message};
+use crate::wire::{self, Cause, Decoded, MAX_MESSAGE, Message};
 
 /// What the router takes in, besides the application's calls.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,6 +25,14 @@ pub enum Input {
     Link(LinkEvent),
     /// A timer that fired.
     Timer(TimerKind),
+    /// The adapter refused messages on a link for being full, and gave them back, in the order they
+    /// were sent (`specs/001-links` FR-016).
+    Full {
+        /// The link.
+        link: LinkId,
+        /// The messages, encoded.
+        messages: Vec<Vec<u8>>,
+    },
 }
 
 /// A link a peer dialed, whose hello is awaited.
@@ -35,6 +46,7 @@ struct Waiting {
 pub struct Router {
     own: Member,
     capabilities: Capabilities,
+    hops: Hops,
     groups: BTreeMap<GroupId, Group>,
     owners: BTreeMap<LinkId, GroupId>,
     lobby: BTreeMap<LinkId, Waiting>,
@@ -44,13 +56,18 @@ pub struct Router {
 }
 
 impl Router {
-    /// A router for this member, `own`, over an adapter that declared `capabilities` — refused
-    /// when a required capability is missing, naming each (001 FR-002).
-    pub fn new(own: Member, capabilities: Capabilities) -> Result<Router, StartError> {
+    /// A router for this member, `own`, in its `incarnation`, over an adapter that declared
+    /// `capabilities` — refused when a required capability is missing, naming each, or when the
+    /// incarnation is 0 (001 FR-002, FR-015).
+    pub fn new(own: Member, capabilities: Capabilities, incarnation: u64) -> Result<Router, StartError> {
         capabilities.check()?;
+        if incarnation == 0 {
+            return Err(StartError::Incarnation);
+        }
         Ok(Router {
             own,
             capabilities,
+            hops: Hops::new(incarnation),
             groups: BTreeMap::new(),
             owners: BTreeMap::new(),
             lobby: BTreeMap::new(),
@@ -74,15 +91,16 @@ impl Router {
         }
     }
 
-    /// Runs one call into a group's core, then tracks the actions it asked for.
-    fn run(&mut self, now: u64, random: &mut dyn Random, group: GroupId, call: impl FnOnce(&mut Group, &mut Ctx<'_>)) {
+    /// Runs one call into a group's core — ended by the group's own end of a call —, then tracks the
+    /// actions it asked for, giving back what the call gave.
+    fn run<T>(&mut self, now: u64, random: &mut dyn Random, group: GroupId, call: impl FnOnce(&mut Group, &mut Ctx<'_>) -> T) -> Option<T> {
         let from = self.actions.len();
-        let Some(core) = self.groups.get_mut(&group) else {
-            return;
-        };
-        let mut cx = Ctx { now, random, capabilities: self.capabilities, out: &mut self.actions };
-        call(core, &mut cx);
+        let core = self.groups.get_mut(&group)?;
+        let mut cx = Ctx { now, random, capabilities: self.capabilities, hops: &mut self.hops, out: &mut self.actions };
+        let given = call(core, &mut cx);
+        core.after(&mut cx);
         self.track(group, from);
+        Some(given)
     }
 
     /// Closes a link before it belongs to any group.
@@ -116,15 +134,15 @@ impl Router {
             return self.turn_away(link, CloseReason::TooLarge { size: bytes.len(), limit: MAX_MESSAGE });
         }
         match wire::decode(&bytes) {
-            Ok((Message::Hello { group, .. }, _)) if self.groups.contains_key(&group) => {
+            Ok(Decoded { message: Message::Hello { group, .. }, .. }) if self.groups.contains_key(&group) => {
                 self.owners.insert(link, group);
                 self.run(now, random, group, |core, cx| {
                     core.opened(cx, link, waiting.peer, waiting.address, false);
                     core.message(cx, link, &bytes);
                 });
             }
-            Ok((Message::Hello { group, .. }, _)) => self.turn_away(link, CloseReason::OtherGroup { theirs: group }),
-            Ok((message, _)) => {
+            Ok(Decoded { message: Message::Hello { group, .. }, .. }) => self.turn_away(link, CloseReason::OtherGroup { theirs: group }),
+            Ok(Decoded { message, .. }) => {
                 let error = wire::Error { kind: message.kind(), offset: 0, cause: Cause::OutOfOrder };
                 self.turn_away(link, CloseReason::Malformed { error });
             }
@@ -147,7 +165,9 @@ impl Router {
                 }
             }
             LinkEvent::Message { link, bytes } => match self.owners.get(&link).copied() {
-                Some(group) => self.run(now, random, group, |core, cx| core.message(cx, link, &bytes)),
+                Some(group) => {
+                    self.run(now, random, group, |core, cx| core.message(cx, link, &bytes));
+                }
                 None => self.hello(now, random, link, bytes),
             },
             LinkEvent::Closed { link, reason } => {
@@ -173,6 +193,11 @@ impl Router {
                 }
             }
             LinkEvent::Interfaces { up } => self.interfaces = Some(up),
+            LinkEvent::Ready { link } => {
+                if let Some(group) = self.owners.get(&link).copied() {
+                    self.run(now, random, group, |core, cx| core.ready(cx, link));
+                }
+            }
         }
     }
 
@@ -185,21 +210,22 @@ impl Router {
                 }
                 self.owners.get(&link).copied()
             }
-            TimerKind::Redial(group) | TimerKind::Contacts(group) => Some(group),
+            TimerKind::Redial(group) | TimerKind::Contacts(group) | TimerKind::Spread(group) => Some(group),
         };
         if let Some(group) = group {
             self.run(now, random, group, |core, cx| core.timer(cx, what));
         }
     }
 
-    /// Joins a group, validating its configuration whole first (002 FR-010), and starts joining
-    /// through its contacts.
-    pub fn join(&mut self, now: u64, random: &mut dyn Random, config: Config) -> Result<(), JoinError> {
+    /// Joins a group, validating its configuration whole first (002 FR-010, 003 FR-017), with the
+    /// application's judge of its members (003 FR-004), and starts joining through its contacts.
+    pub fn join(&mut self, now: u64, random: &mut dyn Random, config: Config, judge: Box<dyn Judge>) -> Result<(), JoinError> {
         config.validate()?;
         if self.groups.contains_key(&config.group) {
             return Err(JoinError::AlreadyJoined { group: config.group });
         }
-        self.groups.insert(config.group, Group::new(&self.own, &config));
+        let group = Group::new(&self.own, &config, self.hops.incarnation(), judge);
+        self.groups.insert(config.group, group);
         if !config.contacts.is_empty() {
             self.run(now, random, config.group, |core, cx| core.contacts(cx, config.contacts));
         }
@@ -232,11 +258,47 @@ impl Router {
         Ok(())
     }
 
+    /// Publishes a body to a group, signed by the member's `signer` (003 FR-001).
+    pub fn publish<S: Signer + ?Sized>(
+        &mut self,
+        now: u64,
+        random: &mut dyn Random,
+        group: GroupId,
+        signer: &S,
+        body: Vec<u8>,
+        content: Option<Vec<u8>>,
+    ) -> Result<Name, PublishError> {
+        let published = self.run(now, random, group, |core, cx| core.publish(cx, signer, body, content));
+        published.unwrap_or(Err(PublishError::NotJoined { group }))
+    }
+
+    /// Sends a body to one neighbour of a group (003 FR-014).
+    pub fn send(&mut self, now: u64, random: &mut dyn Random, group: GroupId, to: MemberKey, body: Vec<u8>) -> Result<(), SendToError> {
+        let sent = self.run(now, random, group, |core, _| core.send(to, body));
+        sent.unwrap_or(Err(SendToError::NotJoined { group }))
+    }
+
+    /// Changes the member's credential in a group (003 FR-005).
+    pub fn credential(&mut self, now: u64, random: &mut dyn Random, group: GroupId, credential: Option<Vec<u8>>) -> Result<(), JoinError> {
+        let changed = self.run(now, random, group, |core, _| core.credential(credential));
+        changed.ok_or(JoinError::NotJoined { group })?.map_err(JoinError::from)
+    }
+
+    /// Judges every origin of a group again, and the messages held with them (003 FR-004).
+    pub fn judge_again(&mut self, now: u64, random: &mut dyn Random, group: GroupId) -> Result<(), JoinError> {
+        self.run(now, random, group, |core, cx| core.judge_again(cx)).ok_or(JoinError::NotJoined { group })
+    }
+
     /// Takes in one input.
     pub fn handle(&mut self, now: u64, random: &mut dyn Random, input: Input) {
         match input {
             Input::Link(event) => self.link_event(now, random, event),
             Input::Timer(what) => self.timer(now, random, what),
+            Input::Full { link, messages } => {
+                if let Some(group) = self.owners.get(&link).copied() {
+                    self.run(now, random, group, |core, cx| core.full(cx, link, messages));
+                }
+            }
         }
     }
 
@@ -253,7 +315,7 @@ impl Router {
 
     /// The actions asked for since the last call, in order.
     pub fn take_actions(&mut self) -> Vec<Action> {
-        std::mem::take(&mut self.actions)
+        core::mem::take(&mut self.actions)
     }
 
     /// A group's views, whole.

@@ -19,6 +19,8 @@ use crate::contract::GroupId;
 use crate::core::{Config, GroupEvent};
 use crate::random::Seeded;
 use crate::runtime::{EventsReceiver, Host, Subscription, events};
+use crate::sim::Everyone;
+use crate::testing::Throwaway;
 
 /// The group of these tests.
 const GROUP: GroupId = GroupId([5; 32]);
@@ -115,21 +117,22 @@ async fn neighbour(watch: &mut Subscription, key: MemberKey) {
 
 /// Two hosts over cygnus: one given the other as its contact; the link opens, each end naming the
 /// other's proven key, the hellos agree and each becomes the other's neighbour — in under 200 ms from
-/// the dial (User Story 1, SC-001).
+/// the dial (User Story 1, SC-001). Timed: run alone, after the parallel run.
 #[tokio::test]
+#[ignore = "timed: run alone, after the parallel run"]
 async fn two_members_link_over_cygnus() {
     let (first, second) = (endpoint(1, 2, None, true).await, endpoint(2, 1, None, true).await);
     let (one, ones) = adapter(&first);
     let (two, twos) = adapter(&second);
-    let first_host = Host::start(one, ones, Seeded::new(1)).expect("a host");
-    let second_host = Host::start(two, twos, Seeded::new(2)).expect("a host");
-    let first_group = first_host.join(Config::new(GROUP)).await.expect("joined");
+    let first_host = Host::start(one, ones, Seeded::new(1), Throwaway::new(1), 1).expect("a host");
+    let second_host = Host::start(two, twos, Seeded::new(2), Throwaway::new(2), 1).expect("a host");
+    let first_group = first_host.join(Config::new(GROUP), Box::new(Everyone)).await.expect("joined");
     let mut first_watch = first_group.subscribe().await.expect("a subscription");
 
     let mut config = Config::new(GROUP);
     config.contacts = vec![Member { key: member(1), address: reach(&first) }];
     let started = Instant::now();
-    let second_group = second_host.join(config).await.expect("joined");
+    let second_group = second_host.join(config, Box::new(Everyone)).await.expect("joined");
     let mut second_watch = second_group.subscribe().await.expect("a subscription");
     neighbour(&mut second_watch, member(1)).await;
     neighbour(&mut first_watch, member(2)).await;
@@ -221,8 +224,10 @@ async fn a_link_reports_its_time_and_its_path() {
     }
 }
 
-/// What waits on a link is bounded — 64 messages, then 256 KiB —, each refusal naming its bound
-/// (research R5); a stream a peer opens with another tag closes its connection (research R4).
+/// What waits on a link is bounded — 64 messages, then 256 KiB —, each refusal naming its bound and
+/// giving the message back, the link open, which says it takes more once drained to half (research
+/// R5; `specs/001-links` FR-016); a stream a peer opens with another tag closes its connection
+/// (research R4).
 #[tokio::test]
 async fn what_waits_is_bounded_and_another_stream_is_refused() {
     let (first, second) = (endpoint(1, 2, None, true).await, endpoint(2, 1, None, true).await);
@@ -238,17 +243,62 @@ async fn what_waits_is_bounded_and_another_stream_is_refused() {
     }
     let refused = one.send(near, vec![7]).expect_err("past 64 messages");
     assert!(refused.cause.contains("64 messages"), "{refused}");
+    assert_eq!(refused.full, Some(vec![7]), "full, the message given back");
     for _ in 0..QUEUE {
         assert_eq!(message(&mut twos, far).await, [7]);
     }
+    assert_eq!(next(&mut ones).await, LinkEvent::Ready { link: near });
     for _ in 0..4 {
         one.send(near, vec![9; 64 * 1024]).expect("within the bound");
     }
     let refused = one.send(near, vec![9]).expect_err("past 256 KiB");
     assert!(refused.cause.contains("262144"), "{refused}");
+    assert_eq!(refused.full, Some(vec![9]));
 
     let connection = second.dial_members(identity(1).public_key(), &first.local()).await.expect("a connection");
     let _stream = connection.open(7).await.expect("a stream");
     let ended = tokio::time::timeout(STEP, connection.closed()).await.expect("closed in time");
     assert!(matches!(ended, Ended::Closed { code: CODE, by_peer: true }), "closed by the adapter: {ended:?}");
+}
+
+/// A thousand messages of 1 KiB published at once over cygnus: the link fills and drains, stays
+/// open, and the other host applies every message once (`specs/001-links` FR-016; research R12 of
+/// `specs/003-messages`).
+#[tokio::test]
+async fn a_burst_keeps_its_links() {
+    let (first, second) = (endpoint(1, 2, None, true).await, endpoint(2, 1, None, true).await);
+    let (one, ones) = adapter(&first);
+    let (two, twos) = adapter(&second);
+    let first_host = Host::start(one, ones, Seeded::new(1), Throwaway::new(1), 1).expect("a host");
+    let second_host = Host::start(two, twos, Seeded::new(2), Throwaway::new(2), 1).expect("a host");
+    let first_group = first_host.join(Config::new(GROUP), Box::new(Everyone)).await.expect("joined");
+    let mut first_watch = first_group.subscribe().await.expect("a subscription");
+    let mut config = Config::new(GROUP);
+    config.contacts = vec![Member { key: member(1), address: reach(&first) }];
+    let second_group = second_host.join(config, Box::new(Everyone)).await.expect("joined");
+    let mut second_watch = second_group.subscribe().await.expect("a subscription");
+    neighbour(&mut second_watch, member(1)).await;
+    neighbour(&mut first_watch, member(2)).await;
+
+    let first_group = Arc::new(first_group);
+    let publishing: Vec<_> = (0..1_000)
+        .map(|_| {
+            let group = Arc::clone(&first_group);
+            tokio::spawn(async move { group.publish(vec![7; 1024], None).await.expect("published") })
+        })
+        .collect();
+    let mut applied = std::collections::BTreeSet::new();
+    while applied.len() < 1_000 {
+        let event = tokio::time::timeout(Duration::from_secs(30), second_watch.next()).await;
+        match event.expect("every message in time").expect("the host running") {
+            GroupEvent::Message { name, .. } => assert!(applied.insert(name.sequence), "{name:?} applied twice"),
+            GroupEvent::NeighbourDropped { member, why } => panic!("{member} dropped: {why:?}"),
+            _ => {}
+        }
+    }
+    for published in publishing {
+        published.await.expect("a publisher");
+    }
+    let counts = first_group.counts().await.expect("counts");
+    println!("a burst of a thousand: {} bodies sent as their names", counts.messages.bodies_named);
 }

@@ -18,7 +18,7 @@ fn contacts_are_dialed_in_order_until_one_accepts() {
     let failed = Error { operation: Operation::Join, member: member(5), cause: Cause::Dial { cause: "refused".into() } };
     assert!(events(&actions).contains(&GroupEvent::Failed(failed)));
     let link = bench.open(Some(key(6)), &member(6).address, true);
-    assert_eq!(sent(&bench.take(), link), vec![Message::Hello { group: GROUP, versions: vec![1] }]);
+    assert_eq!(sent(&bench.take(), link), vec![Message::Hello { group: GROUP, versions: vec![2] }]);
     bench.hello(link, GROUP);
     assert_eq!(sent(&bench.take(), link), vec![Message::Join { member: member(100) }]);
     bench.send(link, Message::NeighbourAnswer { accepted: true });
@@ -55,7 +55,7 @@ fn a_join_is_answered_and_walks_on() {
     let joiner = bench.inbound(9);
     bench.send(joiner, Message::Join { member: member(9) });
     let actions = bench.take();
-    assert_eq!(sent(&actions, joiner), vec![Message::Hello { group: GROUP, versions: vec![1] }, Message::NeighbourAnswer { accepted: true }]);
+    assert_eq!(sent(&actions, joiner), vec![Message::Hello { group: GROUP, versions: vec![2] }, Message::NeighbourAnswer { accepted: true }]);
     for link in &first {
         assert_eq!(sent(&actions, *link), vec![Message::ForwardJoin { member: member(9), hops: 6 }]);
     }
@@ -108,7 +108,7 @@ fn walks_end_with_a_take() {
     assert_eq!(dials(&bench.take()), vec![member(8).address]);
     let take = bench.open(Some(key(8)), &member(8).address, true);
     bench.hello(take, GROUP);
-    assert_eq!(sent(&bench.take(), take), vec![Message::Hello { group: GROUP, versions: vec![1] }, Message::Neighbour { high: false }]);
+    assert_eq!(sent(&bench.take(), take), vec![Message::Hello { group: GROUP, versions: vec![2] }, Message::Neighbour { high: false }]);
     bench.send(take, Message::NeighbourAnswer { accepted: true });
     assert!(bench.active().contains(&key(8)));
 
@@ -131,7 +131,7 @@ fn requests_are_taken_by_priority() {
     let low = bench.inbound(3);
     bench.send(low, Message::Neighbour { high: false });
     let actions = bench.take();
-    assert_eq!(sent(&actions, low), vec![Message::Hello { group: GROUP, versions: vec![1] }, Message::NeighbourAnswer { accepted: false }]);
+    assert_eq!(sent(&actions, low), vec![Message::Hello { group: GROUP, versions: vec![2] }, Message::NeighbourAnswer { accepted: false }]);
     assert_eq!(closes(&actions), vec![(low, CloseReason::Refused)]);
     assert_eq!(bench.reserve(), vec![key(3)]);
 

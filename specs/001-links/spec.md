@@ -39,6 +39,7 @@ finding members, and delivery classes, which later domains specify.
 | `LIT-IROH` | The transport under cygnus's connections |
 | `RFC-8032` | The Ed25519 key that names a link's peer |
 | `RFC-8949` | The deterministic encoding of every message |
+| `RFC-4303` | The anti-replay window, the model of the hop pair every message on a link carries |
 | `NIST-800-53` | Bounds on what a peer can make a member do, input validation, error handling |
 
 ## User Scenarios & Testing *(mandatory)*
@@ -213,11 +214,11 @@ see each link close, naming the cause, and the other links unaffected.
 - **FR-009** `[implemented]` — The system MUST send only messages that are values of the types it declares, each with its version, in the deterministic encoding of RFC 8949; and close a link that sends a message that does not decode as a value of its type, naming the type.
   - **Standard**: [RFC-8949] §4.2 · [NIST-800-53] SI-10 (clause not verified)
   - **Code**: `crates/egregora/src/wire.rs` · `crates/egregora/src/core/links.rs`
-  - **Test**: `crates/egregora/src/wire.rs` · `crates/egregora/src/core/links/tests.rs`
-- **FR-010** `[implemented]` — The system MUST bound what a link can make a member do by the table *Limits*: close a link that sends a message over the size bound, before decoding it; drop, and count, the messages a link sends above its rate; and close, and count, a link that opens while its group holds the most links the table allows.
+  - **Test**: `crates/egregora/src/wire/tests.rs` · `crates/egregora/src/core/links/tests.rs`
+- **FR-010** `[implemented]` — The system MUST bound what a link can make a member do by the table *Limits*: close a link that sends a message over the size bound, before decoding it; drop, and count, the messages of the views (`specs/002-views`) a link sends above their rate — the messages of `specs/003-messages`, which every link carries for the whole group, bounded by that domain's own limits instead —; and close, and count, a link that opens while its group holds the most links the table allows.
   - **Standard**: [NIST-800-53] SC-5 (clause not verified)
   - **Code**: `crates/egregora/src/core/links.rs`
-  - **Test**: `crates/egregora/src/core/links/tests.rs`
+  - **Test**: `crates/egregora/src/core/links/tests.rs` · `crates/egregora/src/core/tests.rs`
 - **FR-011** `[implemented]` — The system MUST offer a simulated network: an adapter in memory that keeps the contract, holds any number of members, lets a test open, delay and cut links and split members into partitions, declares or withholds each optional capability, runs on a clock the test drives, and gives the same run from the same seed.
   - **Standard**: —
   - **Code**: `crates/egregora/src/sim/mod.rs`
@@ -234,6 +235,14 @@ see each link close, naming the cause, and the other links unaffected.
   - **Standard**: [NIST-800-53] SI-11 (clause not verified)
   - **Code**: `crates/egregora/src/contract.rs` · `crates/egregora/src/core/mod.rs` · `crates/egregora/src/wire.rs`
   - **Test**: `crates/egregora/src/core/links/tests.rs` · `crates/egregora/src/views/tests.rs`
+- **FR-015** `[implemented]` — The system MUST number every message a member sends on a link after the hello with its hop pair — the member's incarnation, and a count that is one for the whole host, starts at 1 at each start and grows by one with every message —, and close the link, naming the protocol broken, when a message's pair has a zero, an incarnation lower than the greatest the receiver saw from that member on any link, or a count not greater than the last at the same incarnation on that link; remembering the greatest incarnation of at most the members of the table *Limits* ([RFC-4303] §3.4.3).
+  - **Standard**: [RFC-4303] §3.4.3 (clause not verified)
+  - **Code**: `crates/egregora/src/core/links.rs` · `crates/egregora/src/core/router.rs` · `crates/egregora/src/wire.rs`
+  - **Test**: `crates/egregora/src/core/tests.rs` · `crates/egregora/src/wire/tests.rs`
+- **FR-016** `[implemented]` — The system MUST let a network layer refuse a message because a link can take no more, without closing the link, and say once when it can take more; keep what then waits for that link, in order, within the bound of the table *Limits* — a message's body that does not fit waiting as its name —; hand it over when the link can take more; and close, naming why, a link that leaves more waiting than the bound.
+  - **Standard**: [NIST-800-53] SC-5 (clause not verified)
+  - **Code**: `crates/egregora/src/core/links.rs` · `crates/egregora/src/contract.rs` · `crates/egregora/src/runtime.rs` · `crates/egregora/src/cygnus/mod.rs`
+  - **Test**: `crates/egregora/src/core/tests.rs` · `crates/egregora/src/cygnus/tests.rs`
 
 ### The contract
 
@@ -245,6 +254,7 @@ see each link close, naming the cause, and the other links unaffected.
 | An event when a link opens, and when it closes with its reason | yes | — |
 | Dialing an address the adapter wrote | yes | — |
 | Independent streams, each with its priority | no | sends every message on one stream, in the order egregora gives them |
+| Saying when a link that refused a message for being full can take more | no — yes for a layer that refuses for it | — |
 | A smoothed round-trip time per link | no | measures one from its own messages |
 | The class of a path — direct or relayed | no | gives every path the same cost |
 | The state of the host's network interfaces | no | does not freeze its watch when the host loses every interface, and says so |
@@ -254,12 +264,14 @@ see each link close, naming the cause, and the other links unaffected.
 | Limit | Value |
 |---|---|
 | A message on a link | 64 KiB |
-| Messages a link may send | 64 per second, in bursts of up to 64; the rest dropped and counted |
+| Messages of the views a link may send | 64 per second, in bursts of up to 64; the rest dropped and counted |
 | The hello's deadline | 5 s |
 | An address | 256 bytes |
 | Links a group holds at once | 64 |
 | Versions named in a hello | 8 |
 | What waits to be sent on a link of cygnus's adapter | 64 messages and 256 KiB, those being sent included |
+| Members whose greatest incarnation a member remembers | 8192 |
+| What waits in egregora for a link that can take no more | 256 messages and 256 KiB |
 
 ### Key Entities
 

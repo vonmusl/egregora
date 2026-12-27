@@ -156,6 +156,9 @@ pub struct Capabilities {
     pub path_class: bool,
     /// Optional: the state of the host's network interfaces.
     pub interfaces: bool,
+    /// Optional, and required of a layer that refuses a message for a full link: saying, with
+    /// [`LinkEvent::Ready`], when that link can take more (001 FR-016).
+    pub ready: bool,
 }
 
 impl Capabilities {
@@ -173,7 +176,7 @@ impl Capabilities {
 
     /// Every capability, required and optional.
     pub fn all() -> Capabilities {
-        Capabilities { streams: true, rtt: true, path_class: true, interfaces: true, ..Capabilities::required() }
+        Capabilities { streams: true, rtt: true, path_class: true, interfaces: true, ready: true, ..Capabilities::required() }
     }
 
     /// The names of the required capabilities this declaration lacks, in the table's order.
@@ -207,6 +210,16 @@ pub enum StartError {
     /// The driver was started outside a tokio runtime, which it runs on.
     #[error("start refused: no tokio runtime to run the host's task on")]
     NoRuntime,
+    /// The member's incarnation is 0; the application keeps it at 1 or more, greater at each start
+    /// (001 FR-015).
+    #[error("start refused: the member's incarnation is 0, below its least of 1")]
+    Incarnation,
+    /// The signer the application handed in does not sign for the member (003 FR-002).
+    #[error("start refused: the signer {cause}")]
+    Signer {
+        /// Why: another key than the member's, or a probe signature that does not check.
+        cause: String,
+    },
 }
 
 /// The class of a path, where the adapter declares it (001 FR-003), as iroh classes one: straight to
@@ -296,6 +309,18 @@ pub enum CloseReason {
     /// The network layer closed the link, for the reason it gave.
     #[error("the network layer closed the link: {0}")]
     Network(String),
+    /// The link took no more while more than its bound waited for it (001 FR-016).
+    #[error("the link took no more while {waiting} messages and {bytes} bytes waited, over the limit of {limit_messages} messages and {limit_bytes} bytes")]
+    Stuck {
+        /// The messages waiting.
+        waiting: usize,
+        /// Their bytes.
+        bytes: usize,
+        /// The bound of messages.
+        limit_messages: usize,
+        /// The bound of bytes.
+        limit_bytes: usize,
+    },
 }
 
 /// What an adapter reports, through the driver's bounded channel, in the order it happened.
@@ -354,6 +379,12 @@ pub enum LinkEvent {
         /// True while at least one interface is up.
         up: bool,
     },
+    /// A link that refused a message for being full can take more, once after each such refusal,
+    /// where declared (001 FR-016).
+    Ready {
+        /// The link.
+        link: LinkId,
+    },
 }
 
 /// What a timer is for: the only three kinds egregora sets, each where no event exists (research
@@ -368,6 +399,8 @@ pub enum TimerKind {
     Redial(GroupId),
     /// A group's contacts, to try again after the back-off (002 FR-001).
     Contacts(GroupId),
+    /// The earliest safety deadline of a group's waits for bodies (003 FR-011).
+    Spread(GroupId),
 }
 
 /// What the core asks of the driver or the simulation, which carries it out.
@@ -413,6 +446,10 @@ pub struct SendError {
     pub link: LinkId,
     /// The network layer's reason.
     pub cause: String,
+    /// The message, given back when the link is only full: the link stays open, and the adapter
+    /// reports [`LinkEvent::Ready`] once it can take more (001 FR-016). `None` for any other
+    /// refusal, which closes the link.
+    pub full: Option<Vec<u8>>,
 }
 
 /// The interface a network layer meets to carry egregora (001 FR-004). The driver calls it from
@@ -426,7 +463,8 @@ pub trait Adapter: Send + 'static {
     fn local(&self) -> Member;
     /// Dials an address; its result is an event.
     fn dial(&self, address: &Address);
-    /// Sends one whole message on a link.
+    /// Sends one whole message on a link; a link that is only full gives the message back
+    /// ([`SendError::full`]), where the adapter declares [`Capabilities::ready`].
     fn send(&self, link: LinkId, bytes: Vec<u8>) -> Result<(), SendError>;
     /// Closes a link, after delivering what was sent on it.
     fn close(&self, link: LinkId, reason: &CloseReason);
