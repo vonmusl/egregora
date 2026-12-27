@@ -171,78 +171,78 @@ every member apply it once.
 
 ### Functional Requirements
 
-- **FR-001** `[pending]` — The system MUST let the application publish a body to a group it joined: sign it (FR-002), name it by the member's key as its origin, the member's incarnation and the next sequence of that incarnation, counted from 1, carry it to every member the group's links reach (FR-007), and give the application its name; and refuse, naming why, a body over the bound of the table *Limits*, a group the member left, or a sequence that would pass its largest value.
+- **FR-001** `[implemented]` — The system MUST let the application publish a body to a group it joined: sign it (FR-002), name it by the member's key as its origin, the member's incarnation and the next sequence of that incarnation, counted from 1, carry it to every member the group's links reach (FR-007), and give the application its name; and refuse, naming why, a body over the bound of the table *Limits*, a group the member left, or a sequence that would pass its largest value.
   - **Standard**: [LIT-PLUMTREE] (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-002** `[pending]` — The system MUST sign every message a member publishes in Ed25519 without prehash ([RFC-8032] §5.1.6), under a context of its own that never travels — a signature made for a message never passes for anything else egregora signs —, over one canonical encoding of the group's identifier, the origin's key, the incarnation, the sequence, the content name when one is given and the body; with the key a signer the application hands in holds, which signs with Ed25519 alone.
+  - **Code**: `crates/egregora/src/messages/mod.rs` · `crates/egregora/src/runtime.rs`
+  - **Test**: `crates/egregora/src/messages/tests.rs` · `crates/egregora/src/runtime/tests.rs` · `crates/egregora/tests/groups.rs` · `crates/egregora/src/core/tests.rs`
+- **FR-002** `[implemented]` — The system MUST sign every message a member publishes in Ed25519 without prehash ([RFC-8032] §5.1.6), under a context of its own that never travels — a signature made for a message never passes for anything else egregora signs —, over one canonical encoding of the group's identifier, the origin's key, the incarnation, the sequence, the content name when one is given and the body; with the key a signer the application hands in holds, which signs with Ed25519 alone.
   - **Standard**: [RFC-8032] §5.1.6 (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-003** `[pending]` — The system MUST check every message's signature strictly — a signature or a key that is not canonical, or of small order, refused ([RFC-8032] §5.1.7) — before it acts on the message or passes it on; and drop, count and never relay a message whose signature fails, including one signed for another group.
+  - **Code**: `crates/egregora/src/messages/signed.rs` · `crates/egregora/src/wire.rs` · `crates/egregora/src/messages/mod.rs`
+  - **Test**: `crates/egregora/src/messages/signed.rs` · `crates/egregora/src/wire/tests.rs` · `crates/egregora/src/runtime/tests.rs`
+- **FR-003** `[implemented]` — The system MUST check every message's signature strictly — a signature or a key that is not canonical, or of small order, refused ([RFC-8032] §5.1.7) — before it acts on the message or passes it on; and drop, count and never relay a message whose signature fails, including one signed for another group.
   - **Standard**: [RFC-8032] §5.1.7 (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-004** `[pending]` — The system MUST ask the application's judge, before it acts on a message or passes it on, whether its origin is a member of the group, and do as it answers: take a member's message; drop and count the message of one it refuses; and keep the message of one it holds, neither applied nor relayed, within the bound of *Limits* — the oldest dropped and counted past it —, until the application asks for the held messages to be judged again, when each is taken, dropped or held again; the judge's answer for an origin is remembered, and asked again only when the origin's credential changes or the application says its judge changed.
+  - **Code**: `crates/egregora/src/messages/signed.rs` · `crates/egregora/src/messages/mod.rs`
+  - **Test**: `crates/egregora/src/messages/signed.rs` · `crates/egregora/src/messages/tests.rs` · `crates/egregora/tests/groups.rs`
+- **FR-004** `[implemented]` — The system MUST ask the application's judge, before it acts on a message or passes it on, whether its origin is a member of the group, and do as it answers: take a member's message; drop and count the message of one it refuses; and keep the message of one it holds, neither applied nor relayed, within the bound of *Limits* — the oldest dropped and counted past it —, until the application asks for the held messages to be judged again, when each is taken, dropped or held again; the judge's answer for an origin is remembered, and asked again only when the origin's credential changes or the application says its judge changed.
   - **Standard**: —
-  - **Code**: —
-  - **Test**: —
-- **FR-005** `[pending]` — The system MUST let the application give, with its signer, a credential of its member — bytes its judge reads, with cygnus, the member's signed record, which names the chain admitting its links —; carry an origin's credential with the first message of that origin a member passes on each link, and not again on that link while it is the same; keep the credentials of the origins it heard from within the bound of *Limits*; and give the judge an origin's key with its credential.
+  - **Code**: `crates/egregora/src/messages/mod.rs`
+  - **Test**: `crates/egregora/src/messages/tests.rs` · `crates/egregora/tests/groups.rs`
+- **FR-005** `[implemented]` — The system MUST let the application give, with its signer, a credential of its member — bytes its judge reads, with cygnus, the member's signed record, which names the chain admitting its links —; carry an origin's credential with the first message of that origin a member passes on each link, and not again on that link while it is the same; keep the credentials of the origins it heard from within the bound of *Limits*; and give the judge an origin's key with its credential.
   - **Standard**: —
-  - **Code**: —
-  - **Test**: —
-- **FR-006** `[pending]` — The system MUST apply each message once, however many paths bring it: keep, per origin, the latest incarnation heard and which of the last sequences of it were applied, within the window of *Limits* ([RFC-4303] §3.4.3); refuse and count, without effect, a message of an earlier incarnation, one already applied, one too far behind the latest to be told from a repeat, one of the member itself, and one from a new origin past the bound of origins; and mark a message applied only after its signature checked and the judge took it, so a copy with a forged body under a genuine name leaves the genuine message to be applied when it comes.
+  - **Code**: `crates/egregora/src/messages/mod.rs` · `crates/egregora/src/wire.rs`
+  - **Test**: `crates/egregora/src/messages/tests.rs`
+- **FR-006** `[implemented]` — The system MUST apply each message once, however many paths bring it: keep, per origin, the latest incarnation heard and which of the last sequences of it were applied, within the window of *Limits* ([RFC-4303] §3.4.3); refuse and count, without effect, a message of an earlier incarnation, one already applied, one too far behind the latest to be told from a repeat, one of the member itself, and one from a new origin past the bound of origins; and mark a message applied only after its signature checked and the judge took it, so a copy with a forged body under a genuine name leaves the genuine message to be applied when it comes.
   - **Standard**: [RFC-4303] §3.4.3 (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-007** `[pending]` — The system MUST carry a message's body along a tree of its origin and only its name elsewhere ([LIT-PLUMTREE]): start an origin's tree with every neighbour eager; make a neighbour that joins eager in every origin's tree; pass an applied body on to the eager neighbours and its name to the others, never to the neighbour it came from nor to one known to hold it; and, when a body arrives again, have the link it came on stop pushing that origin's bodies — that origin alone, every other origin's tree unchanged.
+  - **Code**: `crates/egregora/src/messages/window.rs` · `crates/egregora/src/messages/mod.rs`
+  - **Test**: `crates/egregora/src/messages/window/tests.rs` · `crates/egregora/src/messages/tests.rs`
+- **FR-007** `[implemented]` — The system MUST carry a message's body along a tree of its origin and only its name elsewhere ([LIT-PLUMTREE]): start an origin's tree with every neighbour eager; make a neighbour that joins eager in every origin's tree; pass an applied body on to the eager neighbours and its name to the others, never to the neighbour it came from nor to one known to hold it; and, when a body arrives again, have the link it came on stop pushing that origin's bodies — that origin alone, every other origin's tree unchanged.
   - **Standard**: [LIT-PLUMTREE] (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-008** `[pending]` — The system MUST send a body eagerly on a link only when it is smaller than the bound *Limits* gives the link's class of path, and its name otherwise, taking as direct a link whose class the network layer does not give.
+  - **Code**: `crates/egregora/src/messages/tree.rs`
+  - **Test**: `crates/egregora/src/messages/tree/tests.rs` · `crates/egregora/src/messages/tests.rs` · `crates/egregora/tests/groups.rs`
+- **FR-008** `[implemented]` — The system MUST send a body eagerly on a link only when it is smaller than the bound *Limits* gives the link's class of path, and its name otherwise, taking as direct a link whose class the network layer does not give.
   - **Standard**: [LIT-PLUMTREE] (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-009** `[pending]` — The system MUST announce names with no timer of its own: frame the names that wait for a neighbour when its link can take more, at most the names and bytes of one frame in *Limits*, consecutive sequences of one origin's incarnation as one range no longer than the window; never announce a message to a neighbour known to hold it; and bound the names waiting for each neighbour by *Limits*, dropping and counting the oldest past it.
+  - **Code**: `crates/egregora/src/messages/tree.rs`
+  - **Test**: `crates/egregora/src/messages/tree/tests.rs`
+- **FR-009** `[implemented]` — The system MUST announce names with no timer of its own: frame the names that wait for a neighbour when its link can take more, at most the names and bytes of one frame in *Limits*, consecutive sequences of one origin's incarnation as one range no longer than the window; never announce a message to a neighbour known to hold it; and bound the names waiting for each neighbour by *Limits*, dropping and counting the oldest past it.
   - **Standard**: [LIT-PLUMTREE] (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-010** `[pending]` — The system MUST let a publisher give a message a content name — at most the bytes of *Limits*, the same for every copy of the same content whoever publishes it —, carry it signed with the message and in its name, and treat a content applied under any origin as held: a copy of it from another origin is not asked for, applied or passed on, while the member remembers the content, within the bound of *Limits*.
+  - **Code**: `crates/egregora/src/core/links.rs` · `crates/egregora/src/messages/tree.rs`
+  - **Test**: `crates/egregora/src/messages/tree/tests.rs` · `crates/egregora/src/core/tests.rs`
+- **FR-010** `[implemented]` — The system MUST let a publisher give a message a content name — at most the bytes of *Limits*, the same for every copy of the same content whoever publishes it —, carry it signed with the message and in its name, and treat a content applied under any origin as held: a copy of it from another origin is not asked for, applied or passed on, while the member remembers the content, within the bound of *Limits*.
   - **Standard**: —
-  - **Code**: —
-  - **Test**: —
-- **FR-011** `[pending]` — The system MUST ask for a body it was told of and did not get: at once when no eager neighbour can still push it — the announcer is the origin's parent in the tree, the parent's link ended, or no other eager neighbour's link is up — and when the link a wait depends on ends; otherwise when the safety deadline of *Limits*, drawn from the announcer's round-trip time, runs out. It asks first the announcer whose link costs least — a link not known to be down, then the class of path, then the round-trip time —, then each other announcer at each later deadline, each at most once; makes the neighbour asked the origin's one trial in the tree, confirmed only by the body it sends; and, when no announcer is left, tells the application the message is lost. A member asked for a body it no longer keeps says so at once, and the asker moves on to the next announcer.
+  - **Code**: `crates/egregora/src/messages/mod.rs` · `crates/egregora/src/messages/tree.rs`
+  - **Test**: `crates/egregora/src/messages/tree/tests.rs` · `crates/egregora/src/messages/tests.rs` · `crates/egregora/tests/groups.rs`
+- **FR-011** `[implemented]` — The system MUST ask for a body it was told of and did not get: at once when no eager neighbour can still push it — the announcer is the origin's parent in the tree, the parent's link ended, or no other eager neighbour's link is up — and when the link a wait depends on ends; otherwise when the safety deadline of *Limits*, drawn from the announcer's round-trip time, runs out. It asks first the announcer whose link costs least — a link not known to be down, then the class of path, then the round-trip time —, then each other announcer at each later deadline, each at most once each time it names the body — one asked less often first —; keeps at most the requests of *Limits* in flight to one neighbour, a wait whose announcers have no room left waiting, with no deadline, until a request to one of them ends or a new announcer names the body, then asked at once; makes the neighbour asked the origin's one trial in the tree, confirmed only by the body it sends; and, when no announcer is left, tells the application the message is lost. A member asked for a body it no longer keeps says so at once, and the asker moves on to the next announcer.
   - **Standard**: [LIT-PLUMTREE] (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-012** `[pending]` — The system MUST keep the bodies it applied, to answer those who ask, within the count, bytes and age of *Limits*, the oldest leaving first; and judge a body's age only when an event comes, with no timer of its own.
+  - **Code**: `crates/egregora/src/messages/tree.rs`
+  - **Test**: `crates/egregora/src/messages/tree/tests.rs` · `crates/egregora/src/messages/tests.rs` · `crates/egregora/tests/groups.rs` · `crates/egregora/src/cygnus/tests.rs`
+- **FR-012** `[implemented]` — The system MUST keep the bodies it applied, to answer those who ask, within the count, bytes and age of *Limits*, the oldest leaving first; and judge a body's age only when an event comes, with no timer of its own.
   - **Standard**: —
-  - **Code**: —
-  - **Test**: —
-- **FR-013** `[pending]` — The system MUST follow its neighbours in every origin's tree: a neighbour that leaves is no origin's parent or trial any more, and no wait depends on its link; and a neighbour that shows a greater incarnation ends the waits for its earlier incarnations' messages, and, when it restarted, every trial on it and what it was known to hold.
+  - **Code**: `crates/egregora/src/messages/tree.rs`
+  - **Test**: `crates/egregora/src/messages/tree/tests.rs`
+- **FR-013** `[implemented]` — The system MUST follow its neighbours in every origin's tree: a neighbour that leaves is no origin's parent or trial any more, and no wait depends on its link; and a neighbour that shows a greater incarnation ends the waits for its earlier incarnations' messages, and, when it restarted, every trial on it and what it was known to hold.
   - **Standard**: [LIT-PLUMTREE] (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-014** `[pending]` — The system MUST let the application send a body to one neighbour of a group, on their link alone and never passed on, the neighbour's application hearing it with the sender's key as the link proved it; and refuse, naming why, a body over the bound of *Limits*, a member that is not a neighbour, or a link that closed.
+  - **Code**: `crates/egregora/src/messages/tree.rs`
+  - **Test**: `crates/egregora/src/messages/tree/tests.rs`
+- **FR-014** `[implemented]` — The system MUST let the application send a body to one neighbour of a group, on their link alone and never passed on, the neighbour's application hearing it with the sender's key as the link proved it; and refuse, naming why, a body over the bound of *Limits*, a member that is not a neighbour, or a link that closed.
   - **Standard**: —
-  - **Code**: —
-  - **Test**: —
-- **FR-015** `[pending]` — The system MUST tell the application, through the group's subscription and in the order they happen, each message applied — its origin, name, content name when given and body —, each body a neighbour sent it alone, and each message lost — its origin and name.
+  - **Code**: `crates/egregora/src/messages/mod.rs` · `crates/egregora/src/runtime.rs`
+  - **Test**: `crates/egregora/src/messages/tests.rs` · `crates/egregora/tests/groups.rs` · `crates/egregora/src/core/tests.rs`
+- **FR-015** `[implemented]` — The system MUST tell the application, through the group's subscription and in the order they happen, each message applied — its origin, name, content name when given and body —, each body a neighbour sent it alone, and each message lost — its origin and name.
   - **Standard**: —
-  - **Code**: —
-  - **Test**: —
-- **FR-016** `[pending]` — The system MUST bound everything a member holds for others — origins, waits and the announcers of each, names waiting per neighbour, bodies kept, messages held, credentials, content names — by the table *Limits*; refuse and count what would pass a bound, and never grow past it ([NIST-800-53] SC-5); and give the application the counts of every message dropped or refused and why.
+  - **Code**: `crates/egregora/src/messages/mod.rs` · `crates/egregora/src/core/mod.rs`
+  - **Test**: `crates/egregora/src/messages/tests.rs` · `crates/egregora/src/runtime/tests.rs` · `crates/egregora/tests/groups.rs`
+- **FR-016** `[implemented]` — The system MUST bound everything a member holds for others — origins, waits and the announcers of each, requests in flight to each neighbour, names waiting per neighbour, bodies kept, messages held, credentials, content names — by the table *Limits*; refuse and count what would pass a bound, and never grow past it ([NIST-800-53] SC-5); and give the application the counts of every message dropped or refused and why.
   - **Standard**: [NIST-800-53] SC-5 (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-017** `[pending]` — The system MUST take the bounds and timings of *Limits* per group, from the group's configuration, refusing one outside its range by naming the option, the value and the range.
+  - **Code**: `crates/egregora/src/messages/limits.rs` · `crates/egregora/src/messages/mod.rs` · `crates/egregora/src/messages/tree.rs` · `crates/egregora/src/core/links.rs`
+  - **Test**: `crates/egregora/src/messages/tests.rs` · `crates/egregora/src/messages/tree/tests.rs` · `crates/egregora/src/core/tests.rs`
+- **FR-017** `[implemented]` — The system MUST take the bounds and timings of *Limits* per group, from the group's configuration, refusing one outside its range by naming the option, the value and the range.
   - **Standard**: —
-  - **Code**: —
-  - **Test**: —
-- **FR-018** `[pending]` — The system MUST report every failure of this domain as a typed error of its module that says the operation — publish, send, judge, check —, the origin or neighbour where known, the cause and the limit involved.
+  - **Code**: `crates/egregora/src/messages/limits.rs` · `crates/egregora/src/core/mod.rs`
+  - **Test**: `crates/egregora/src/messages/limits.rs`
+- **FR-018** `[implemented]` — The system MUST report every failure of this domain as a typed error of its module that says the operation — publish, send, judge, check —, the origin or neighbour where known, the cause and the limit involved.
   - **Standard**: —
-  - **Code**: —
-  - **Test**: —
+  - **Code**: `crates/egregora/src/messages/mod.rs` · `crates/egregora/src/runtime.rs`
+  - **Test**: `crates/egregora/src/messages/tests.rs` · `crates/egregora/src/runtime/tests.rs` · `crates/egregora/src/core/tests.rs`
 
 ### Limits
 
@@ -258,12 +258,13 @@ The defaults, each set per group within its range (FR-017).
 | A body pushed eagerly on a relayed path | none: only its name | 0 to the bound of a body |
 | Safety deadline before asking for a body | 8 × the round-trip time, between 50 ms and 1 s; 1 s with none measured | factor 1 to 32, 1 ms to 60 s |
 | Announcers remembered per missing body | 8 | 1 to 16 |
-| Bodies waited for at once | 4096, and 1 MiB of names | 64 to 65536 |
-| Names waiting for one neighbour | 256, and 64 KiB | 16 to 4096 |
+| Requests for bodies in flight to one neighbour | 32 | 1 to 128 |
+| Bodies waited for at once | 4096, and 1 MiB of names | 64 to 65536; 64 KiB to 64 MiB |
+| Names waiting for one neighbour | 256, and 64 KiB | 16 to 4096; 4 KiB to 1 MiB |
 | Names in one frame | 64, and 16 KiB | — |
 | Bodies kept to answer | 4096, 4 MiB, 60 s | 0 to 65536; 0 to 64 MiB; 1 s to 600 s |
-| Messages held by the judge | 1024, and 1 MiB | 0 to 65536 |
-| Credentials kept | 8192 origins, and 4 MiB | 64 to 65536 |
+| Messages held by the judge | 1024, and 1 MiB | 0 to 65536; 0 to 64 MiB |
+| Credentials kept | one per origin a window is kept for, and 4 MiB | 64 KiB to 64 MiB |
 | Content names remembered | 8192 | 0 to 65536 |
 
 ### Key Entities
@@ -276,7 +277,8 @@ The defaults, each set per group within its range (FR-017).
 - **Window**: what a member remembers of an origin: its latest incarnation and which of the last
   sequences it applied.
 - **Tree**: for each origin, the neighbours its bodies are pushed to; the others hear names.
-- **Wait**: a body named and not yet received: its announcers, the one asked, its deadline.
+- **Wait**: a body named and not yet received: its announcers, the one asked, its deadline — or the
+  neighbour whose room for a request it waits for.
 - **Judge**: the application's answer to whether an origin is a member: yes, no, or hold.
 - **Credential**: bytes the application gives with its signer, which the judge reads.
 

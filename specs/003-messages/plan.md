@@ -37,6 +37,7 @@ principles; what they left open was put to the maintainer on 2026-12-27, before 
 | 9 | Which Ed25519 implementation? | **ed25519-dalek, strict**, as merkv and cygnus (maintainer, constitution 2.0.0, XI) | R3 |
 | 10 | Is a body kept by a timer? | **No**: trimmed on events (maintainer, Q6) | R11 |
 | 11 | What happens when a link's queue is full? | The link stays open; egregora keeps what waits, bounded, and the network layer says when it can take more | R12 |
+| 12 | How many bodies are asked of one neighbour at once? | **32 in flight**, the rest asked as requests end; found while implementing, to put to the maintainer in the pull request | R19 |
 
 ## Technical Context
 

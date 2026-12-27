@@ -215,10 +215,10 @@ see each link close, naming the cause, and the other links unaffected.
   - **Standard**: [RFC-8949] §4.2 · [NIST-800-53] SI-10 (clause not verified)
   - **Code**: `crates/egregora/src/wire.rs` · `crates/egregora/src/core/links.rs`
   - **Test**: `crates/egregora/src/wire/tests.rs` · `crates/egregora/src/core/links/tests.rs`
-- **FR-010** `[pending]` — The system MUST bound what a link can make a member do by the table *Limits*: close a link that sends a message over the size bound, before decoding it; drop, and count, the messages of the views (`specs/002-views`) a link sends above their rate — the messages of `specs/003-messages`, which every link carries for the whole group, bounded by that domain's own limits instead —; and close, and count, a link that opens while its group holds the most links the table allows.
+- **FR-010** `[implemented]` — The system MUST bound what a link can make a member do by the table *Limits*: close a link that sends a message over the size bound, before decoding it; drop, and count, the messages of the views (`specs/002-views`) a link sends above their rate — the messages of `specs/003-messages`, which every link carries for the whole group, bounded by that domain's own limits instead —; and close, and count, a link that opens while its group holds the most links the table allows.
   - **Standard**: [NIST-800-53] SC-5 (clause not verified)
   - **Code**: `crates/egregora/src/core/links.rs`
-  - **Test**: `crates/egregora/src/core/links/tests.rs`
+  - **Test**: `crates/egregora/src/core/links/tests.rs` · `crates/egregora/src/core/tests.rs`
 - **FR-011** `[implemented]` — The system MUST offer a simulated network: an adapter in memory that keeps the contract, holds any number of members, lets a test open, delay and cut links and split members into partitions, declares or withholds each optional capability, runs on a clock the test drives, and gives the same run from the same seed.
   - **Standard**: —
   - **Code**: `crates/egregora/src/sim/mod.rs`
@@ -235,14 +235,14 @@ see each link close, naming the cause, and the other links unaffected.
   - **Standard**: [NIST-800-53] SI-11 (clause not verified)
   - **Code**: `crates/egregora/src/contract.rs` · `crates/egregora/src/core/mod.rs` · `crates/egregora/src/wire.rs`
   - **Test**: `crates/egregora/src/core/links/tests.rs` · `crates/egregora/src/views/tests.rs`
-- **FR-015** `[pending]` — The system MUST number every message a member sends on a link after the hello with its hop pair — the member's incarnation, and a count that is one for the whole host, starts at 1 at each start and grows by one with every message —, and close the link, naming the protocol broken, when a message's pair has a zero, an incarnation lower than the greatest the receiver saw from that member on any link, or a count not greater than the last at the same incarnation on that link; remembering the greatest incarnation of at most the members of the table *Limits* ([RFC-4303] §3.4.3).
+- **FR-015** `[implemented]` — The system MUST number every message a member sends on a link after the hello with its hop pair — the member's incarnation, and a count that is one for the whole host, starts at 1 at each start and grows by one with every message —, and close the link, naming the protocol broken, when a message's pair has a zero, an incarnation lower than the greatest the receiver saw from that member on any link, or a count not greater than the last at the same incarnation on that link; remembering the greatest incarnation of at most the members of the table *Limits* ([RFC-4303] §3.4.3).
   - **Standard**: [RFC-4303] §3.4.3 (clause not verified)
-  - **Code**: —
-  - **Test**: —
-- **FR-016** `[pending]` — The system MUST let a network layer refuse a message because a link can take no more, without closing the link, and say once when it can take more; keep what then waits for that link, in order, within the bound of the table *Limits* — a message's body that does not fit waiting as its name —; hand it over when the link can take more; and close, naming why, a link that leaves more waiting than the bound.
+  - **Code**: `crates/egregora/src/core/links.rs` · `crates/egregora/src/core/router.rs` · `crates/egregora/src/wire.rs`
+  - **Test**: `crates/egregora/src/core/tests.rs` · `crates/egregora/src/wire/tests.rs`
+- **FR-016** `[implemented]` — The system MUST let a network layer refuse a message because a link can take no more, without closing the link, and say once when it can take more; keep what then waits for that link, in order, within the bound of the table *Limits* — a message's body that does not fit waiting as its name —; hand it over when the link can take more; and close, naming why, a link that leaves more waiting than the bound.
   - **Standard**: [NIST-800-53] SC-5 (clause not verified)
-  - **Code**: —
-  - **Test**: —
+  - **Code**: `crates/egregora/src/core/links.rs` · `crates/egregora/src/contract.rs` · `crates/egregora/src/runtime.rs` · `crates/egregora/src/cygnus/mod.rs`
+  - **Test**: `crates/egregora/src/core/tests.rs` · `crates/egregora/src/cygnus/tests.rs`
 
 ### The contract
 

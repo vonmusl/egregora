@@ -49,8 +49,8 @@ calls `Group::judge_again`.
 impl Group {
     pub async fn publish(&self, body: Vec<u8>, content: Option<Vec<u8>>) -> Result<Name, PublishError>;
     pub async fn send(&self, to: MemberKey, body: Vec<u8>) -> Result<(), SendToError>;
-    pub async fn credential(&self, credential: Option<Vec<u8>>) -> Result<(), ConfigError>;
-    pub async fn judge_again(&self) -> Result<(), Stopped>;
+    pub async fn credential(&self, credential: Option<Vec<u8>>) -> Result<(), JoinError>;
+    pub async fn judge_again(&self) -> Result<(), JoinError>;
 }
 pub struct Name { pub origin: MemberKey, pub incarnation: u64, pub sequence: u64 }
 ```
@@ -77,11 +77,13 @@ A lost message is named by its name, or by its content name when it was announce
 ## The adapter interface (001 FR-016)
 
 ```rust
-pub struct SendError { pub link: LinkId, pub cause: String, pub full: bool }
+pub struct SendError { pub link: LinkId, pub cause: String, pub full: Option<Vec<u8>> }
 pub enum LinkEvent {                                     // step 0.1's events, and:
     Ready { link: LinkId },                              // a link that refused for being full takes more
 }
 ```
 
-An adapter that refuses a message because the link is full says so (`full: true`), keeps the link open,
-and reports `Ready` once when it can take more; any other refusal closes the link, as in step 0.1.
+An adapter that refuses a message because the link is full says so, giving the message back
+(`full: Some(bytes)`), keeps the link open, and reports `Ready` once when it can take more; any other
+refusal (`full: None`) closes the link, as in step 0.1. An adapter that refuses for being full
+declares `Capabilities::ready`.

@@ -167,8 +167,8 @@ the window follows ESP's anti-replay window ([RFC-4303] §3.4.3).
   link is up), and when the link it depends on closes; otherwise at its safety deadline, 8 times the
   announcer's round-trip time, between 50 ms and 1 s, or 1 s with none measured. The cheapest
   announcer: a link not known to be closed first, then direct before relayed, then the shorter round
-  trip, then the smaller key. Each announcer is asked at most once; when none is left, the
-  application hears the message is lost. A member asked for a body it no longer keeps answers `gone`
+  trip, then the smaller key. Each announcer is asked at most once each time it names the body
+  (R19); when none is left, the application hears the message is lost. A member asked for a body it no longer keeps answers `gone`
   with its name, and the asker asks the next one at once.
 - **The timer**: one per group, `TimerKind::Spread`, armed at the earliest deadline of its waits, and
   asked again only when the earliest deadline moves earlier; when it fires, the waits whose deadlines
@@ -179,7 +179,8 @@ the window follows ESP's anti-replay window ([RFC-4303] §3.4.3).
 
 ## R12 — A link that can take no more (`specs/001-links` FR-016)
 
-- **Decision**: an adapter's refusal says whether the link is full (`SendError::full`); a full link
+- **Decision**: an adapter's refusal says whether the link is full (`SendError::full`, which gives the
+  message back, so the driver keeps no copy of what it sends in case of a refusal); a full link
   stays open, and the adapter reports `LinkEvent::Ready` once, when it can take more. The core keeps,
   per link, a lane: what waits while the link is full, in order, at most 256 messages and 256 KiB, and
   the names of 003 waiting to be framed. When a message does not fit: a body is replaced by its name; a
@@ -247,3 +248,22 @@ the window follows ESP's anti-replay window ([RFC-4303] §3.4.3).
   from one neighbour and passes each on to the seven others; it measures the core's time — checks,
   window, judge, tree and encoding —, in release, on the reference board.
 - **Why**: what a member costs is the core's work; the network's is the adapter's and the medium's.
+
+## R19 — Requests in flight, and a body named back (found while implementing)
+
+- **Found**: a thousand bodies published at once over cygnus closed the link as stuck. The publisher's
+  lane (R12) turned the bodies past its bound into names; the receiver's waits for them all fell due
+  at once, and the one timer sent several hundred requests in one batch, past the lane's 256 messages.
+  And a request answered while the answerer's lane is still full gets its body turned into a name
+  again, which the asker took for nothing and, with that one announcer, lost the message.
+- **Decision**: at most 32 requests (*Limits*, 1 to 128) are in flight to one neighbour. A wait whose
+  announcers have no room is stalled on the cheapest, its deadline disarmed, and asked at once when a
+  request to that neighbour ends — a body that came, `gone`, a deadline that moved the request on, its
+  link closing — or when a new announcer names the body. An announcer that names a body again after it
+  was asked may be asked again, at the next deadline, after the announcers asked less often.
+- **Why**: Principle XVI — the end of a request is the event that frees its room, so no timer polls
+  for room; the window keeps what one neighbour is asked within what its lane can answer, at link
+  speed. A neighbour that names a body back can hold a wait only while no other announcer is left,
+  each round costing it a name for the asker's request.
+- **Not taken**: requests merged into frames like names (the answers would still overflow the lane);
+  a lane with no bound for requests (Principle IX).
