@@ -52,8 +52,8 @@ group and a version.
 **Why this priority**: cygnus is egregora's default network layer; a member that cannot link over it
 cannot take part in a group.
 
-**Independent Test**: start two cygnus endpoints on loopback with throwaway keys and chains of one
-network; run egregora on each with cygnus's adapter; dial one from the other; see the link open on both,
+**Independent Test**: start two cygnus endpoints on loopback with throwaway keys, each admitting the
+other; run egregora on each with cygnus's adapter; dial one from the other; see the link open on both,
 each naming the other's key, and the hellos agree.
 
 **Acceptance Scenarios**:
@@ -222,10 +222,10 @@ see each link close, naming the cause, and the other links unaffected.
   - **Standard**: —
   - **Code**: `crates/egregora/src/sim/mod.rs`
   - **Test**: `crates/egregora/src/sim/tests.rs` · `crates/egregora/tests/groups.rs`
-- **FR-012** `[pending]` — The system MUST offer cygnus's adapter: links on cygnus connections, each admitted by cygnus, under the protocol name the application gives — cygnus's members' protocol when it gives none —, naming the peer by the key cygnus proved; addresses that are cygnus's means of dialing a key; and the round-trip time and the class of path cygnus gives.
+- **FR-012** `[implemented]` — The system MUST offer cygnus's adapter: links on cygnus connections, each admitted by cygnus, under the protocol name the application gives — cygnus's members' protocol when it gives none —, naming the peer by the key cygnus proved; addresses that are cygnus's means of dialing a key; the round-trip time and the class of path cygnus gives; and what waits to be sent on a link bounded by the table *Limits*, a send past the bound refused.
   - **Standard**: [LIT-CYGNUS] · [LIT-IROH] (clause not verified)
-  - **Code**: —
-  - **Test**: —
+  - **Code**: `crates/egregora/src/cygnus/mod.rs` · `crates/egregora/src/cygnus/address.rs`
+  - **Test**: `crates/egregora/src/cygnus/tests.rs` · `crates/egregora/src/cygnus/address.rs`
 - **FR-013** `[implemented]` — The system MUST run each group a member belongs to as its own core, under its own identifier, a link belonging to one group and carrying no other group's messages.
   - **Standard**: —
   - **Code**: `crates/egregora/src/core/router.rs` · `crates/egregora/src/runtime.rs`
@@ -259,6 +259,7 @@ see each link close, naming the cause, and the other links unaffected.
 | An address | 256 bytes |
 | Links a group holds at once | 64 |
 | Versions named in a hello | 8 |
+| What waits to be sent on a link of cygnus's adapter | 64 messages and 256 KiB, those being sent included |
 
 ### Key Entities
 

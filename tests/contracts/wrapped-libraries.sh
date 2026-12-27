@@ -4,7 +4,8 @@
 #
 # Constitution, principle XII: the runtime, the system's randomness and, with
 # its feature, the network layer are each wrapped inside one module of the
-# library, so that replacing one is a change to that module alone, and no
+# library — the runtime also in the adapter over cygnus, which runs on it —,
+# so that replacing one is a change to those modules alone, and no
 # public signature exposes any of them. No other crate of the workspace names
 # them: an application talks to egregora, never to its machinery. A crate counts as
 # named where code uses it — `name::` or `use name` —, not where a comment
@@ -28,11 +29,14 @@ failures=0
 library="crates/egregora"
 
 # Each wrapped crate and the paths, under the library's src/, where it may be
-# named: a folder ends in /, a file is named whole.
+# named: a folder ends in /, a file is named whole. The adapter over cygnus runs
+# on cygnus's own runtime, tokio, so the two meet in cygnus/; cygnus's backend
+# on AWS-LC is the adapter's tests' alone (specs/001-links, research R10).
 rules="
-	tokio=runtime.rs,runtime/
+	tokio=runtime.rs,runtime/,cygnus/
 	getrandom=random.rs
-	cygnus_core=cygnus/"
+	cygnus_core=cygnus/
+	cygnus_aws_lc=cygnus/tests.rs"
 
 check() {
 	if [ "$2" = ok ]; then

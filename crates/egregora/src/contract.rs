@@ -152,7 +152,7 @@ pub struct Capabilities {
     pub streams: bool,
     /// Optional: a smoothed round-trip time per link.
     pub rtt: bool,
-    /// Optional: the class of a path — local, direct or relayed.
+    /// Optional: the class of a path — direct or relayed.
     pub path_class: bool,
     /// Optional: the state of the host's network interfaces.
     pub interfaces: bool,
@@ -209,12 +209,12 @@ pub enum StartError {
     NoRuntime,
 }
 
-/// The class of a path, where the adapter declares it (001 FR-003).
+/// The class of a path, where the adapter declares it (001 FR-003), as iroh classes one: straight to
+/// the peer's IP address and port, or through a relay. A path inside one local network is a direct
+/// one; it wins by its round-trip time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PathClass {
-    /// Both ends on one local network.
-    Local,
-    /// Across networks, without a relay.
+    /// Straight to the peer, without a relay.
     Direct,
     /// Through a relay.
     Relayed,

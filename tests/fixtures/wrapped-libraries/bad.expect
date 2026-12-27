@@ -1,3 +1,5 @@
 core/mod.rs:3:tokio
 core/mod.rs:2:getrandom
 core/mod.rs:4:cygnus_core
+core/mod.rs:5:cygnus_aws_lc
+cygnus/mod.rs:2:cygnus_aws_lc

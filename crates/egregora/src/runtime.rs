@@ -51,6 +51,14 @@ pub struct EventsReceiver {
     receiver: mpsc::Receiver<LinkEvent>,
 }
 
+#[cfg(test)]
+impl EventsReceiver {
+    /// The next event the adapter reported, for the tests that read an adapter's events themselves.
+    pub(crate) async fn next(&mut self) -> Option<LinkEvent> {
+        self.receiver.recv().await
+    }
+}
+
 /// A bounded channel of [`EVENTS`] for an adapter's events: the adapter keeps the first half, the
 /// driver takes the second. Dropping every [`Events`] tells the driver the adapter stopped.
 pub fn events() -> (Events, EventsReceiver) {
