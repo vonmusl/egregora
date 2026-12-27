@@ -81,7 +81,10 @@
 | **neighbour** | A member egregora keeps a link with, in its active view |
 | **active view** | The few neighbours a member keeps links with, chosen by each other |
 | **reserve** | The addresses a member keeps to replace a neighbour that fails |
-| **judge** | The application's answer to one question: is this key a member of the group? |
+| **judge** | The application's answer to one question: is this key, with the credential its messages carry, a member of the group? Yes, no, or hold until it knows |
+| **credential** | Bytes the application gives with its key, which its judge reads — with cygnus, the member's signed record |
+| **content name** | Bytes a publisher gives a message, the same for the same content whoever publishes it, so the group carries that content once |
+| **hop pair** | The sender's incarnation and a count that only grows, carried by every message on a link |
 | **origin** | The member that first published a message |
 | **incarnation** | A number a member raises at every start, and to refute a suspicion; the application keeps it across restarts |
 | **sequence** | The number of a message within its origin's incarnation |

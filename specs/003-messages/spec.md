@@ -187,7 +187,7 @@ every member apply it once.
   - **Standard**: —
   - **Code**: —
   - **Test**: —
-- **FR-005** `[pending]` — The system MUST let the application give, with its signer, a credential of its member — bytes its judge reads, such as the record that names the chain admitting the member's links —; carry an origin's credential with the first message of that origin a member passes on each link, and not again on that link while it is the same; keep the credentials of the origins it heard from within the bound of *Limits*; and give the judge an origin's key with its credential. [NEEDS CLARIFICATION: does a message carry its origin's credential once per link (the judge gets the key and the credential), or does the judge get the key alone and learn members by its own means?]
+- **FR-005** `[pending]` — The system MUST let the application give, with its signer, a credential of its member — bytes its judge reads, with cygnus, the member's signed record, which names the chain admitting its links —; carry an origin's credential with the first message of that origin a member passes on each link, and not again on that link while it is the same; keep the credentials of the origins it heard from within the bound of *Limits*; and give the judge an origin's key with its credential.
   - **Standard**: —
   - **Code**: —
   - **Test**: —

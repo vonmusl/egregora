@@ -30,7 +30,8 @@
 | `NIST-800-38D` | NIST SP 800-38D — *Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC* | 2007 | AES-256-GCM, the one alternative cipher an owner may choose for the beacon | free (NIST) | `NIST-SP-800-38D.pdf` |
 | `LIT-DUAL-EC` | D. J. Bernstein, T. Lange, R. Niederhagen — *Dual EC: A Standardized Back Door* | 2015-07-31 | The documented reason for preferring Bernstein over NIST and the NSA | free (authors) | `literature/PAPER-Dual-EC-Bernstein-Lange-Niederhagen-2015.pdf` |
 | `LIT-SAFECURVES` | D. J. Bernstein, T. Lange — *SafeCurves: choosing safe curves for elliptic-curve cryptography* | site, read on 2026-12-16 | Rigid constants: why Curve25519 and not NIST's curves | free (authors) | `literature/SAFECURVES-index.html` |
-| `LIT-AWS-LC` | aws-lc-rs — Rust bindings to AWS-LC, Amazon's open-source cryptographic library | project documentation, read on 2026-12-16 | The implementation of egregora's signature and ciphers, the same backend cygnus uses | free (online: docs.rs/aws-lc-rs, github.com/aws/aws-lc-rs) | — |
+| `LIT-AWS-LC` | aws-lc-rs — Rust bindings to AWS-LC, Amazon's open-source cryptographic library | project documentation, read on 2026-12-16 | The implementation of the beacon's ciphers | free (online: docs.rs/aws-lc-rs, github.com/aws/aws-lc-rs) | — |
+| `LIT-ED25519-DALEK` | ed25519-dalek — the dalek project's Ed25519 for Rust, on curve25519-dalek; audited by Quarkslab in 2019, an audit that predates its current major version | project documentation, read on 2026-12-27 | The implementation of every signature egregora makes and checks, verified strictly | free (online: docs.rs/ed25519-dalek) | — |
 
 ---
 

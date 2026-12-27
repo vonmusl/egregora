@@ -116,7 +116,7 @@
 | **0.3** | Awake: heartbeats, suspicion and refutation, goodbye, and the watch frozen when the network is gone |
 | **0.4** | Found: the sealed beacon, seed addresses and dialing the members already known |
 | **0.5** | Commands before cargo: the four delivery classes, bounded queues, and ordering over a single stream |
-| **0.6** | The cheaper path and the split group: trees that prefer local links, and a group cut in two that finds itself again |
+| **0.6** | The cheaper path and the split group: trees that prefer the cheaper link, and a group cut in two that finds itself again |
 | **1.0** | All of it, with merkv replicating over it |
 
 ---

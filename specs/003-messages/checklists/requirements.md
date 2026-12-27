@@ -12,7 +12,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain — FR-005 (the credential), for `/speckit-clarify`
+- [x] No [NEEDS CLARIFICATION] markers remain — FR-005 settled at clarify (the credential, once per link)
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details) — SC-005 names the reference board, as the other domains do
