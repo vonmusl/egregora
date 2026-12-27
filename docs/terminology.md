@@ -91,6 +91,13 @@
 | **tree** | The links a message's body travels on eagerly; each origin has its own |
 | **eager**, **lazy** | Sending a message's body, or only its name, to a neighbour |
 | **window** | What a member remembers of an origin's sequences, so that it applies each message once |
+| **message** | A body a member published to its group, with its name, its content name when it has one, and its origin's signature |
+| **name** | A message's origin, incarnation and sequence: what a member announces, asks for and applies once |
+| **signer** | What the application hands in to sign as the member: its key, and Ed25519 signatures by it; egregora never holds the secret |
+| **wait** | A body named and not yet received: who named it, who was asked, and its deadline |
+| **announcer** | A neighbour that named a body a member waits for, and may be asked for it |
+| **trial** | A link a request grafts back into an origin's tree, kept only if the body it asked for comes on it |
+| **lane** | What waits for a link that can take no more, in order and bounded, until it can |
 | **beacon** | The small, signed and encrypted message a member sends to a multicast group of its local network so the others can find it |
 | **group key** | The key the owner gives, under which the beacon is encrypted |
 | **seed** | An address the owner configures, to find members where no beacon reaches |

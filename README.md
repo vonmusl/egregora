@@ -123,7 +123,7 @@
 
 ## 🚧 Status
 
-> 🚧 **0.1 is built: links and views.** The contract and its typed protocol, the hello and the bounds of every link, one host in many groups, the neighbours with their reserve, the driver on tokio, and a simulated network that runs a thousand members for ten minutes in seconds — specified, implemented and tested. cygnus's adapter carries every link on a connection cygnus proved and admitted, and any other network layer fits through the same contract. Messages reaching the whole group is 0.2. Running egregora without the standard library, down to a microcontroller, is where it's headed: every module is written for it (constitution, Principle XVII), and turning `std` off comes later.
+> 🚧 **0.2 is built: said once.** On top of 0.1's links and views — the contract and its typed protocol, the hello and the bounds of every link, one host in many groups, the neighbours with their reserve, the driver on tokio, a simulated network that runs a thousand members for ten minutes in seconds, and cygnus's adapter —, a member now publishes once and every member applies the message once: signed by its origin, checked against the window, the signature and your judge before anyone acts on it or passes it on, carried on a tree per origin, asked for when the tree fails it, and lost only when nobody left can give it. A link that fills keeps what waits, bounded, instead of closing. All specified, implemented and tested — in a thousand simulated members, under churn and with a forger among them. Staying awake to who is alive is 0.3. Running egregora without the standard library, down to a microcontroller, is where it's headed: every module is written for it (constitution, Principle XVII), and turning `std` off comes later.
 
 ---
 
