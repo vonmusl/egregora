@@ -39,6 +39,7 @@ finding members, and delivery classes, which later domains specify.
 | `LIT-IROH` | The transport under cygnus's connections |
 | `RFC-8032` | The Ed25519 key that names a link's peer |
 | `RFC-8949` | The deterministic encoding of every message |
+| `RFC-4303` | The anti-replay window, the model of the hop pair every message on a link carries |
 | `NIST-800-53` | Bounds on what a peer can make a member do, input validation, error handling |
 
 ## User Scenarios & Testing *(mandatory)*
@@ -214,7 +215,7 @@ see each link close, naming the cause, and the other links unaffected.
   - **Standard**: [RFC-8949] §4.2 · [NIST-800-53] SI-10 (clause not verified)
   - **Code**: `crates/egregora/src/wire.rs` · `crates/egregora/src/core/links.rs`
   - **Test**: `crates/egregora/src/wire.rs` · `crates/egregora/src/core/links/tests.rs`
-- **FR-010** `[implemented]` — The system MUST bound what a link can make a member do by the table *Limits*: close a link that sends a message over the size bound, before decoding it; drop, and count, the messages a link sends above its rate; and close, and count, a link that opens while its group holds the most links the table allows.
+- **FR-010** `[pending]` — The system MUST bound what a link can make a member do by the table *Limits*: close a link that sends a message over the size bound, before decoding it; drop, and count, the messages of the views (`specs/002-views`) a link sends above their rate — the messages of `specs/003-messages`, which every link carries for the whole group, bounded by that domain's own limits instead —; and close, and count, a link that opens while its group holds the most links the table allows.
   - **Standard**: [NIST-800-53] SC-5 (clause not verified)
   - **Code**: `crates/egregora/src/core/links.rs`
   - **Test**: `crates/egregora/src/core/links/tests.rs`
@@ -234,6 +235,10 @@ see each link close, naming the cause, and the other links unaffected.
   - **Standard**: [NIST-800-53] SI-11 (clause not verified)
   - **Code**: `crates/egregora/src/contract.rs` · `crates/egregora/src/core/mod.rs` · `crates/egregora/src/wire.rs`
   - **Test**: `crates/egregora/src/core/links/tests.rs` · `crates/egregora/src/views/tests.rs`
+- **FR-015** `[pending]` — The system MUST number every message a member sends on a link after the hello with its hop pair — the member's incarnation, and a count that is one for the whole host, starts at 1 at each start and grows by one with every message —, and close the link, naming the protocol broken, when a message's pair has a zero, an incarnation lower than the greatest the receiver saw from that member on any link, or a count not greater than the last at the same incarnation on that link; remembering the greatest incarnation of at most the members of the table *Limits* ([RFC-4303] §3.4.3).
+  - **Standard**: [RFC-4303] §3.4.3 (clause not verified)
+  - **Code**: —
+  - **Test**: —
 
 ### The contract
 
@@ -254,12 +259,13 @@ see each link close, naming the cause, and the other links unaffected.
 | Limit | Value |
 |---|---|
 | A message on a link | 64 KiB |
-| Messages a link may send | 64 per second, in bursts of up to 64; the rest dropped and counted |
+| Messages of the views a link may send | 64 per second, in bursts of up to 64; the rest dropped and counted |
 | The hello's deadline | 5 s |
 | An address | 256 bytes |
 | Links a group holds at once | 64 |
 | Versions named in a hello | 8 |
 | What waits to be sent on a link of cygnus's adapter | 64 messages and 256 KiB, those being sent included |
+| Members whose greatest incarnation a member remembers | 8192 |
 
 ### Key Entities
 

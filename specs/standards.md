@@ -41,6 +41,7 @@
 | `LIT-HYPARVIEW` | J. Leitão, J. Pereira, L. Rodrigues — *HyParView: a membership protocol for reliable gossip-based broadcast* (DSN '07) | 2007 | The neighbours: a small active view every member keeps links with, and a passive reserve for when one fails | free (authors) | `literature/PAPER-HyParView-Leitao-2007.pdf` |
 | `LIT-PLUMTREE` | J. Leitão, J. Pereira, L. Rodrigues — *Epidemic Broadcast Trees* (SRDS '07) | 2007 | Eager push along a tree and lazy announcement elsewhere: a message's body crosses each link once, and a broken tree repairs itself | free (authors) | `literature/PAPER-Plumtree-Leitao-2007.pdf` |
 | `LIT-ANTI-ENTROPY` | A. Demers, D. Greene, C. Hauser, W. Irish, J. Larson, S. Shenker, H. Sturgis, D. Swinehart, D. Terry — *Epidemic Algorithms for Replicated Database Maintenance* (PODC '87) | 1987 | Rumor spreading: how a message reaches every member with no coordinator | free (authors) | `literature/PAPER-Epidemic-Demers-1987.pdf` |
+| `RFC-4303` | RFC 4303 — *IP Encapsulating Security Payload (ESP)* | 2005 | The anti-replay window (§3.4.3), the model of each origin's window: the latest sequence and a bitmap of those just behind it | free (IETF) | `RFC-4303.txt` |
 | `LIT-IROH-GOSSIP` | n0 — *iroh-gossip*: HyParView membership and PlumTree broadcast over iroh connections, per topic | 0.103.0, read on 2026-12-16 | The closest existing overlay, and what egregora does differently: it checks before it relays, keeps one tree per origin, watches liveness and finds members on a local network | free (online: docs.rs/iroh-gossip) | — |
 
 ---
