@@ -38,11 +38,11 @@ the specification [001-links](spec.md)
 
 **Purpose**: the dependencies, the feature and the contracts that hold them (research R10, R11)
 
-- [ ] T001 Add to `crates/egregora/Cargo.toml`: `cygnus-core = { version = "0.2", optional = true, default-features = false }` with its reason as a comment; the feature `cygnus = ["dep:cygnus-core", "tokio"]`, in `default`; the development dependency `cygnus-aws-lc = "0.1"` with its reason (research R10)
-- [ ] T002 Teach `tests/contracts/cargo-deps.sh` the new names: `cygnus-core` in `egregora_dependencies`, `cygnus-aws-lc` in `egregora_dev` (the comment: the tests' backend, test code alone); measure the lock after the first build (T004) and write the new ceiling with what the new packages are
-- [ ] T003 [P] Teach `tests/contracts/wrapped-libraries.sh` the rules above: `tokio` also in `cygnus/`, `cygnus_aws_lc` in `cygnus/tests.rs` alone; a fixture under `tests/fixtures/wrapped-libraries/` that names `cygnus_aws_lc` outside it, refused
-- [ ] T004 Declare `pub mod cygnus;` behind the feature `cygnus` in `crates/egregora/src/lib.rs`; an empty `crates/egregora/src/cygnus/mod.rs`; run `sh tests/native.sh check` to make the lock, then `sh tests/run.sh contracts`
-- [ ] T005 [P] Add `src/cygnus/` and `docs/cygnus.md` to `docs/organization.md`
+- [X] T001 Add to `crates/egregora/Cargo.toml`: `cygnus-core = { version = "0.2", optional = true, default-features = false }` with its reason as a comment; the feature `cygnus = ["dep:cygnus-core", "tokio"]`, in `default`; the development dependency `cygnus-aws-lc = "0.1"` with its reason (research R10)
+- [X] T002 Teach `tests/contracts/cargo-deps.sh` the new names: `cygnus-core` in `egregora_dependencies`, `cygnus-aws-lc` in `egregora_dev` (the comment: the tests' backend, test code alone); measure the lock after the first build (T004) and write the new ceiling with what the new packages are
+- [X] T003 [P] Teach `tests/contracts/wrapped-libraries.sh` the rules above: `tokio` also in `cygnus/`, `cygnus_aws_lc` in `cygnus/tests.rs` alone; a fixture under `tests/fixtures/wrapped-libraries/` that names `cygnus_aws_lc` outside it, refused
+- [X] T004 Declare `pub mod cygnus;` behind the feature `cygnus` in `crates/egregora/src/lib.rs`; an empty `crates/egregora/src/cygnus/mod.rs`; run `sh tests/native.sh check` to make the lock, then `sh tests/run.sh contracts`
+- [X] T005 [P] Add `src/cygnus/` and `docs/cygnus.md` to `docs/organization.md`
 
 **Checkpoint**: the crate compiles with the feature on and off; the contracts pass
 
@@ -56,13 +56,13 @@ the specification [001-links](spec.md)
 
 ### Tests first
 
-- [ ] T006 [P] Address tests in `crates/egregora/src/cygnus/address.rs` (`#[cfg(test)]`): a key alone, a key with an IPv4 and an IPv6 locator, written and read back byte for byte against a fixed vector; as many locators as fit in 256 bytes and no more; refused, each naming why: fewer than 33 bytes, version `2`, family byte `5`, a cut locator, a byte after the last one
+- [X] T006 [P] Address tests in `crates/egregora/src/cygnus/address.rs` (`#[cfg(test)]`): a key alone, a key with an IPv4 and an IPv6 locator, written and read back byte for byte against a fixed vector; as many locators as fit in 256 bytes and no more; refused, each naming why: fewer than 33 bytes, version `2`, family byte `5`, a cut locator, a byte after the last one
 
 ### Implementation
 
-- [ ] T007 `PathClass` becomes `Direct` and `Relayed` in `crates/egregora/src/contract.rs` (research R9): `Local` removed, `Capabilities::path_class` documented as "direct or relayed"; whatever still names `Local` in `crates/egregora/src/sim/mod.rs`, `crates/egregora/tests/groups.rs` and `docs/` follows
-- [ ] T008 The address format in `crates/egregora/src/cygnus/address.rs`, on `core` and `alloc` alone (Principle XVII): `address(key, locators) -> Address` and `read(&Address) -> Result<(MemberKey, Vec<SocketAddr>), Error>` as [contracts/cygnus.md](contracts/cygnus.md) states them, strict
-- [ ] T009 The adapter's error in `crates/egregora/src/cygnus/mod.rs` (data model): `NoRuntime`, `Address { why }`, each naming what, on what, why (Principle XIII)
+- [X] T007 `PathClass` becomes `Direct` and `Relayed` in `crates/egregora/src/contract.rs` (research R9): `Local` removed, `Capabilities::path_class` documented as "direct or relayed"; whatever still names `Local` in `crates/egregora/src/sim/mod.rs`, `crates/egregora/tests/groups.rs` and `docs/` follows
+- [X] T008 The address format in `crates/egregora/src/cygnus/address.rs`, on `core` and `alloc` alone (Principle XVII): `address(key, locators) -> Address` and `read(&Address) -> Result<(MemberKey, Vec<SocketAddr>), Error>` as [contracts/cygnus.md](contracts/cygnus.md) states them, strict
+- [X] T009 The adapter's error in `crates/egregora/src/cygnus/mod.rs` (data model): `NoRuntime`, `Address { why }`, each naming what, on what, why (Principle XIII)
 
 **Checkpoint**: addresses written and read; the path's class is direct or relayed everywhere
 
@@ -81,22 +81,22 @@ the other; see the link open on both, each naming the other's key, and the hello
 
 > **Write these tests FIRST and make sure they FAIL before the implementation**
 
-- [ ] T010 [US1] The tests' endpoints in `crates/egregora/src/cygnus/tests.rs`: a key from a fixed seed each, no chain, a policy of the test's that admits the one key it expects and refuses any other, the members' protocol on, `cygnus_aws_lc::AwsLc::recommended()`, listening on loopback with no relay — one helper every test below starts from
-- [ ] T011 [US1] Linking test in `crates/egregora/src/cygnus/tests.rs`: a host on each endpoint (`Host::start` over the adapter), one group joined by both, the second given the first as its contact; the link open on both ends with the other's key, the hellos agreed (the views show each the other as a neighbour); the time from the dial to both views measured and held under 200 ms (SC-001), and printed
-- [ ] T012 [P] [US1] Delivery test in `crates/egregora/src/cygnus/tests.rs`: on an adapter driven directly (its events read by the test), a message each way, then a close from one end; every message received before the link closes on both ends, the closing end's reason egregora's own, the other's `Network`
-- [ ] T013 [P] [US1] Protocol test in `crates/egregora/src/cygnus/tests.rs`: an adapter on `Protocol::Members` over an endpoint bound without the members' protocol; a dial reports `DialFailed` at once, its cause naming the protocol (research R2)
-- [ ] T014 [P] [US1] Table test in `crates/egregora/src/cygnus/tests.rs`: one endpoint the network's root, the other in its network; the root's record taken into the other's table (`Members::take`); a dial whose address names no locator opens the link through the record's locators (research R3)
-- [ ] T015 [P] [US1] Measures test in `crates/egregora/src/cygnus/tests.rs`: a link opened reports its round-trip time and `PathClass::Direct` on both ends (research R8)
-- [ ] T016 [P] [US1] Bounds test in `crates/egregora/src/cygnus/tests.rs`: a send past 64 messages or 256 KiB waiting on a link refused with `SendError`, naming the bound (research R5); a stream the peer opens with another tag closes the connection (research R4)
+- [X] T010 [US1] The tests' endpoints in `crates/egregora/src/cygnus/tests.rs`: a key from a fixed seed each, no chain, a policy of the test's that admits the one key it expects and refuses any other, the members' protocol on, `cygnus_aws_lc::AwsLc::recommended()`, listening on loopback with no relay — one helper every test below starts from
+- [X] T011 [US1] Linking test in `crates/egregora/src/cygnus/tests.rs`: a host on each endpoint (`Host::start` over the adapter), one group joined by both, the second given the first as its contact; the link open on both ends with the other's key, the hellos agreed (the views show each the other as a neighbour); the time from the dial to both views measured and held under 200 ms (SC-001), and printed
+- [X] T012 [P] [US1] Delivery test in `crates/egregora/src/cygnus/tests.rs`: on an adapter driven directly (its events read by the test), a message each way, then a close from one end; every message received before the link closes on both ends, the closing end's reason egregora's own, the other's `Network`
+- [X] T013 [P] [US1] Protocol test in `crates/egregora/src/cygnus/tests.rs`: an adapter on `Protocol::Members` over an endpoint bound without the members' protocol; a dial reports `DialFailed` at once, its cause naming the protocol (research R2)
+- [X] T014 [P] [US1] Table test in `crates/egregora/src/cygnus/tests.rs`: one endpoint the network's root, the other in its network; the root's record taken into the other's table (`Members::take`); a dial whose address names no locator opens the link through the record's locators (research R3)
+- [X] T015 [P] [US1] Measures test in `crates/egregora/src/cygnus/tests.rs`: a link opened reports its round-trip time and `PathClass::Direct` on both ends (research R8)
+- [X] T016 [P] [US1] Bounds test in `crates/egregora/src/cygnus/tests.rs`: a send past 64 messages or 256 KiB waiting on a link refused with `SendError`, naming the bound (research R5); a stream the peer opens with another tag closes the connection (research R4)
 
 ### Implementation for User Story 1
 
-- [ ] T017 [US1] `Cygnus<S>` in `crates/egregora/src/cygnus/mod.rs`: `new(endpoint, protocol, events)` refusing outside a tokio runtime; the accepting task on the protocol's accept (`Endpoint::accept_members` or `accept`), taking each connection's stream of tag 0 within 5 s, else closing it; `capabilities` as the contract lists them; `local` the endpoint's key and locators as an address (research R1, R2, R4)
-- [ ] T018 [US1] `dial` in `crates/egregora/src/cygnus/mod.rs`: the address read (refused → `DialFailed` naming why); no locator, or a record for the key in `Endpoint::members`, dials with none, else the address's locators; on the protocol's dial (`dial_members` or `dial`); the stream of tag 0 opened; `Opened` reported with the proven key; a failed dial reported as `DialFailed` with cygnus's reason (research R2, R3, R4)
-- [ ] T019 [US1] A link's tasks in `crates/egregora/src/cygnus/mod.rs`: its queue (64 messages, 256 KiB), the writer sending every message waiting in one call, the reader reporting each message, the end of the peer's stream or a failure closing the link with its reason; `send` and the bound (research R5, R6)
-- [ ] T020 [US1] `close` in `crates/egregora/src/cygnus/mod.rs`: the stream finished after the queue, the peer's close awaited at most 5 s, then the connection closed with code 0; no `Closed` reported for a link egregora closed (research R7)
-- [ ] T021 [US1] The measures in `crates/egregora/src/cygnus/mod.rs`: at the opening, the round-trip time and the class; then on cygnus's `Event::Path` for the peer's key and with each message received, the class when it changed and the time when it moved by 5 ms or more (research R8)
-- [ ] T022 [P] [US1] `docs/cygnus.md`: what the adapter is, its protocol, its address format, a link's life, the measures, its bounds and waits; one example of an application starting a host over it
+- [X] T017 [US1] `Cygnus<S>` in `crates/egregora/src/cygnus/mod.rs`: `new(endpoint, protocol, events)` refusing outside a tokio runtime; the accepting task on the protocol's accept (`Endpoint::accept_members` or `accept`), taking each connection's stream of tag 0 within 5 s, else closing it; `capabilities` as the contract lists them; `local` the endpoint's key and locators as an address (research R1, R2, R4)
+- [X] T018 [US1] `dial` in `crates/egregora/src/cygnus/mod.rs`: the address read (refused → `DialFailed` naming why); no locator, or a record for the key in `Endpoint::members`, dials with none, else the address's locators; on the protocol's dial (`dial_members` or `dial`); the stream of tag 0 opened; `Opened` reported with the proven key; a failed dial reported as `DialFailed` with cygnus's reason (research R2, R3, R4)
+- [X] T019 [US1] A link's tasks in `crates/egregora/src/cygnus/mod.rs`: its queue (64 messages, 256 KiB), the writer sending every message waiting in one call, the reader reporting each message, the end of the peer's stream or a failure closing the link with its reason; `send` and the bound (research R5, R6)
+- [X] T020 [US1] `close` in `crates/egregora/src/cygnus/mod.rs`: the stream finished after the queue, the peer's close awaited at most 5 s, then the connection closed with code 0; no `Closed` reported for a link egregora closed (research R7)
+- [X] T021 [US1] The measures in `crates/egregora/src/cygnus/mod.rs`: at the opening, the round-trip time and the class; then on cygnus's `Event::Path` for the peer's key and with each message received, the class when it changed and the time when it moved by 5 ms or more (research R8)
+- [X] T022 [P] [US1] `docs/cygnus.md`: what the adapter is, its protocol, its address format, a link's life, the measures, its bounds and waits; one example of an application starting a host over it
 
 **Checkpoint**: User Story 1 works and is verified on its own; SC-001 measured
 
@@ -106,12 +106,12 @@ the other; see the link open on both, each naming the other's key, and the hello
 
 **Purpose**: no commit leaves the specification and the code disagreeing. This phase is not optional and not the last thing remembered: it is what ends the feature.
 
-- [ ] T023 In `specs/001-links/spec.md`: FR-012 `[pending]` → `[implemented]` with its **Standard**, **Code** and **Test**; User Story 1's Independent Test speaks of endpoints that admit each other (research R10); SC-001's measure into the PR
-- [ ] T024 Remove the FR-012 row from `specs/deviations.md`, in the same commit that changes its state; the list ends empty
-- [ ] T025 [P] In `specs/standards.md`: `LIT-IROH` read at 1.7.0, on 2026-12-26; `LIT-CYGNUS` at `cygnus-core` 0.2.0
-- [ ] T026 [P] Correct in `docs/` and `README.md` what the feature made false: `docs/contract.md` (the path's class), `docs/sim.md`, the README's road and its line on the cygnus adapter
-- [ ] T027 Run `mise run test`, `mise run lint`, `mise run clippy` and `mise run spec-status` (expect 25 implemented, no deviation); prune the build output no longer used
-- [ ] T028 Run `/speckit-converge` until nothing is left to add
+- [X] T023 In `specs/001-links/spec.md`: FR-012 `[pending]` → `[implemented]` with its **Standard**, **Code** and **Test**; User Story 1's Independent Test speaks of endpoints that admit each other (research R10); SC-001's measure into the PR
+- [X] T024 Remove the FR-012 row from `specs/deviations.md`, in the same commit that changes its state; the list ends empty
+- [X] T025 [P] In `specs/standards.md`: `LIT-IROH` read at 1.7.0, on 2026-12-26; `LIT-CYGNUS` at `cygnus-core` 0.2.0
+- [X] T026 [P] Correct in `docs/` and `README.md` what the feature made false: `docs/contract.md` (the path's class), `docs/sim.md`, the README's road and its line on the cygnus adapter
+- [X] T027 Run `mise run test`, `mise run lint`, `mise run clippy` and `mise run spec-status` (expect 25 implemented, no deviation); prune the build output no longer used
+- [X] T028 Run `/speckit-converge` until nothing is left to add
 - [ ] T029 Move plan.md, research.md, data-model.md, quickstart.md, contracts/ and this tasks.md to `specs/001-links/features/005-cygnus-adapter/` (`git mv`) in the PR that closes the work
 
 ---

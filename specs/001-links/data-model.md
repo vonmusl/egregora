@@ -59,4 +59,4 @@ bytes, of another version, with another family byte, a cut locator or a byte pas
 | Variant | When |
 |---|---|
 | `NoRuntime` | the adapter is made outside a tokio runtime, which its tasks run on |
-| `Address { why }` | an address that does not read as version 1, and why — the dial's failure names it |
+| `Address { why }` | an address that does not read as version 1, and why (`Unreadable`: `Short`, `Version`, `Family`, `Cut`, each naming where) — the dial's failure names it |

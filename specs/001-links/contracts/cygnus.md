@@ -34,6 +34,18 @@ pub mod cygnus {
 
     /// The key and the locators an address names, or why it does not read as one.
     pub fn read(address: &Address) -> Result<(MemberKey, Vec<SocketAddr>), Error>;
+
+    /// The address format's version: 1.
+    pub const VERSION: u8;
+    /// The messages, and the bytes, that may wait on a link, those being sent included: 64 and 256 KiB.
+    pub const QUEUE: usize;
+    pub const QUEUE_BYTES: usize;
+
+    /// Why the adapter refused (`NoRuntime`), or an address did not read (`Address { why }`).
+    pub enum Error { NoRuntime, Address { why: Unreadable } }
+    /// Why bytes are not an address of version 1, and where: `Short { len }`, `Version { found }`,
+    /// `Family { found, at }`, `Cut { at, missing }`.
+    pub enum Unreadable { /* … */ }
 }
 ```
 

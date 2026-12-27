@@ -95,7 +95,7 @@ Tracking).*
 | IX Bounded; rule 7 | pass — an address of 256 bytes, 64 messages and 256 KiB waiting per link, 5 s to take a stream or to close |
 | X Sovereign; rule 27 | pass — the adapter dials only addresses the core asks for; no relay or table but the application's cygnus endpoint's |
 | XI Audited cryptography; rules 1–3 | pass — none in the library; the tests' AWS-LC, through cygnus's crate, asked for and accepted |
-| XII Opaque library | **exception** — the adapter's constructor takes a `cygnus-core` endpoint (Complexity Tracking) |
+| XII Opaque library | **exception** — the adapter's constructor takes a `cygnus-core` endpoint, and the adapter names `tokio`, cygnus's runtime (Complexity Tracking) |
 | XIII Explicit errors | pass — the adapter's error and every refused address say what, on what, why |
 | XIV Distrust of packages | pass — one optional dependency, one for the tests; the ceiling measured |
 | XV Standards complied with; rule 19 | pass, with every clause not read marked |
@@ -170,3 +170,4 @@ one.
 | Violation | Why it is needed | Simpler alternative rejected because |
 |---|---|---|
 | Principle XII: `egregora::cygnus::Cygnus::new` takes a `cygnus-core` endpoint in a public signature | The adapter carries links on the endpoint the application built with its own keys, policy and backend; there is nothing else to carry them on | egregora building the endpoint itself would take cygnus's options, credentials, policy and backend instead — more of cygnus in the signature, not less; re-exporting cygnus's types from egregora would make them egregora's to keep |
+| Principle XII: `tokio` named in `cygnus/` as well as in the driver (found while implementing) | The adapter's tasks run on cygnus's runtime: a connection, a stream and an event subscription of cygnus are tokio's futures, so the module that wraps cygnus waits on them where cygnus does; `tests/contracts/wrapped-libraries.sh` allows `tokio` in `cygnus/` alone besides the driver | Reaching tokio through crate-internal helpers of the driver would name it one module further away while the adapter still depended on it; the day cygnus runs on another runtime, its adapter changes with it, in its one module |
