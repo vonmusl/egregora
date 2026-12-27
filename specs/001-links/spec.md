@@ -246,7 +246,7 @@ see each link close, naming the cause, and the other links unaffected.
 | Dialing an address the adapter wrote | yes | — |
 | Independent streams, each with its priority | no | sends every message on one stream, in the order egregora gives them |
 | A smoothed round-trip time per link | no | measures one from its own messages |
-| The class of a path — local, direct or relayed | no | gives every path the same cost |
+| The class of a path — direct or relayed | no | gives every path the same cost |
 | The state of the host's network interfaces | no | does not freeze its watch when the host loses every interface, and says so |
 
 ### Limits
@@ -291,6 +291,12 @@ see each link close, naming the cause, and the other links unaffected.
   proven. With cygnus, admission by its chains and rules decides who may link.
 - cygnus's adapter needs a cygnus endpoint that serves the protocol name the application gives (cygnus's
   specifications 004 and 007).
+- A path's class is direct or relayed, and no more, as iroh classes a path: an IP path or a relay
+  ([LIT-IROH]). A path inside one local network is not told apart from a direct one across the
+  internet: iroh prefers every direct path to a relay, and among direct paths the lowest round-trip
+  time, so a local path wins by its time alone; a guess from the address would mislead as often as it
+  helped; and an application that wants its traffic kept on its local network runs a group confined to
+  it (the maintainer, 2026-12-26).
 - A network layer that cannot give the required capabilities — plain datagrams among them — does not
   carry egregora's links; egregora's own beacon, which travels outside a link, is a later domain's.
 
