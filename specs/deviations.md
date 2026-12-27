@@ -20,6 +20,7 @@
 |---|---|---|---|---|
 | `001-links` | FR-010 | The views' messages alone limited to a rate per link; the messages that spread bounded by their own limits | Every message on a link counts against one rate | Born in step 0.2, closes on its branch: the messages of 003-messages cross every link |
 | `001-links` | FR-015 | Every message after the hello carries the sender's hop pair; a broken pair closes the link | No message carries a hop pair | Born in step 0.2, closes on its branch |
+| `001-links` | FR-016 | A link that can take no more keeps what waits for it, bounded, without closing | A message the network layer refuses closes its link | Born in step 0.2, closes on its branch: a burst of messages fills a link's queue |
 | `003-messages` | FR-001 | Publishing a body to the group, signed and named by origin, incarnation and sequence | No way to publish | Born in step 0.2, closes on its branch |
 | `003-messages` | FR-002 | Every published message signed in Ed25519 over a canonical encoding, under a context of its own | Nothing is signed | Born in step 0.2, closes on its branch |
 | `003-messages` | FR-003 | Every signature checked strictly before the message is acted on or passed on | Nothing is checked | Born in step 0.2, closes on its branch |

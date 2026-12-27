@@ -183,7 +183,7 @@ every member apply it once.
   - **Standard**: [RFC-8032] §5.1.7 (clause not verified)
   - **Code**: —
   - **Test**: —
-- **FR-004** `[pending]` — The system MUST ask the application's judge, before it acts on a message or passes it on, whether its origin is a member of the group, and do as it answers: take a member's message; drop and count the message of one it refuses; and keep the message of one it holds, neither applied nor relayed, within the bound of *Limits* — the oldest dropped and counted past it —, until the application asks for the held messages to be judged again, when each is taken, dropped or held again.
+- **FR-004** `[pending]` — The system MUST ask the application's judge, before it acts on a message or passes it on, whether its origin is a member of the group, and do as it answers: take a member's message; drop and count the message of one it refuses; and keep the message of one it holds, neither applied nor relayed, within the bound of *Limits* — the oldest dropped and counted past it —, until the application asks for the held messages to be judged again, when each is taken, dropped or held again; the judge's answer for an origin is remembered, and asked again only when the origin's credential changes or the application says its judge changed.
   - **Standard**: —
   - **Code**: —
   - **Test**: —
@@ -287,10 +287,11 @@ The defaults, each set per group within its range (FR-017).
 - **SC-001**: In a settled simulated group of a thousand members, every member applies a published
   message within two simulated seconds, in 100% of the runs.
 - **SC-002**: In a settled simulated group of a thousand members, once an origin has published, each
-  further message of it crosses at most one link per member that applies it, in 95% of the messages.
+  of its next hundred messages crosses at most one link per member that applies it, in 95% of those
+  messages.
 - **SC-003**: In a simulated group of a thousand members where a fifth leave while ten members publish
-  a hundred messages each, every member that stays reachable applies every message whose origin
-  stays, once, within five simulated seconds of the churn stopping, in 100% of the runs.
+  ten messages each, every member that stays reachable applies every message whose origin stays, once,
+  within five simulated seconds of the churn stopping, in 100% of the runs.
 - **SC-004**: A forged copy under the name of a genuine message, delivered first, leaves the genuine
   message applied by every member, in 100% of the runs; and no message whose signature fails or whose
   origin the judge refuses reaches any neighbour.

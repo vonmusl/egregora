@@ -239,6 +239,10 @@ see each link close, naming the cause, and the other links unaffected.
   - **Standard**: [RFC-4303] §3.4.3 (clause not verified)
   - **Code**: —
   - **Test**: —
+- **FR-016** `[pending]` — The system MUST let a network layer refuse a message because a link can take no more, without closing the link, and say once when it can take more; keep what then waits for that link, in order, within the bound of the table *Limits* — a message's body that does not fit waiting as its name —; hand it over when the link can take more; and close, naming why, a link that leaves more waiting than the bound.
+  - **Standard**: [NIST-800-53] SC-5 (clause not verified)
+  - **Code**: —
+  - **Test**: —
 
 ### The contract
 
@@ -250,6 +254,7 @@ see each link close, naming the cause, and the other links unaffected.
 | An event when a link opens, and when it closes with its reason | yes | — |
 | Dialing an address the adapter wrote | yes | — |
 | Independent streams, each with its priority | no | sends every message on one stream, in the order egregora gives them |
+| Saying when a link that refused a message for being full can take more | no — yes for a layer that refuses for it | — |
 | A smoothed round-trip time per link | no | measures one from its own messages |
 | The class of a path — direct or relayed | no | gives every path the same cost |
 | The state of the host's network interfaces | no | does not freeze its watch when the host loses every interface, and says so |
@@ -266,6 +271,7 @@ see each link close, naming the cause, and the other links unaffected.
 | Versions named in a hello | 8 |
 | What waits to be sent on a link of cygnus's adapter | 64 messages and 256 KiB, those being sent included |
 | Members whose greatest incarnation a member remembers | 8192 |
+| What waits in egregora for a link that can take no more | 256 messages and 256 KiB |
 
 ### Key Entities
 
