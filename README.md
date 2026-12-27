@@ -123,7 +123,7 @@
 
 ## 🚧 Status
 
-> 🚧 **0.1 is built: links and views.** The contract and its typed protocol, the hello and the bounds of every link, one host in many groups, the neighbours with their reserve, the driver on tokio, and a simulated network that runs a thousand members for ten minutes in seconds — specified, implemented and tested. cygnus's adapter waits for cygnus-core to be on crates.io; until then, any network layer fits through the contract. Messages reaching the whole group is 0.2. Running egregora without the standard library, for microcontrollers, is being assessed as a future feature — not promised.
+> 🚧 **0.1 is built: links and views.** The contract and its typed protocol, the hello and the bounds of every link, one host in many groups, the neighbours with their reserve, the driver on tokio, and a simulated network that runs a thousand members for ten minutes in seconds — specified, implemented and tested. cygnus's adapter carries every link on a connection cygnus proved and admitted, and any other network layer fits through the same contract. Messages reaching the whole group is 0.2. Running egregora without the standard library, down to a microcontroller, is where it's headed: every module is written for it (constitution, Principle XVII), and turning `std` off comes later.
 
 ---
 

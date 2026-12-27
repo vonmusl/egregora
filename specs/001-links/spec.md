@@ -52,8 +52,8 @@ group and a version.
 **Why this priority**: cygnus is egregora's default network layer; a member that cannot link over it
 cannot take part in a group.
 
-**Independent Test**: start two cygnus endpoints on loopback with throwaway keys and chains of one
-network; run egregora on each with cygnus's adapter; dial one from the other; see the link open on both,
+**Independent Test**: start two cygnus endpoints on loopback with throwaway keys, each admitting the
+other; run egregora on each with cygnus's adapter; dial one from the other; see the link open on both,
 each naming the other's key, and the hellos agree.
 
 **Acceptance Scenarios**:
@@ -222,10 +222,10 @@ see each link close, naming the cause, and the other links unaffected.
   - **Standard**: —
   - **Code**: `crates/egregora/src/sim/mod.rs`
   - **Test**: `crates/egregora/src/sim/tests.rs` · `crates/egregora/tests/groups.rs`
-- **FR-012** `[pending]` — The system MUST offer cygnus's adapter: links on cygnus connections, each admitted by cygnus, under the protocol name the application gives — cygnus's members' protocol when it gives none —, naming the peer by the key cygnus proved; addresses that are cygnus's means of dialing a key; and the round-trip time and the class of path cygnus gives.
+- **FR-012** `[implemented]` — The system MUST offer cygnus's adapter: links on cygnus connections, each admitted by cygnus, under the protocol name the application gives — cygnus's members' protocol when it gives none —, naming the peer by the key cygnus proved; addresses that are cygnus's means of dialing a key; the round-trip time and the class of path cygnus gives; and what waits to be sent on a link bounded by the table *Limits*, a send past the bound refused.
   - **Standard**: [LIT-CYGNUS] · [LIT-IROH] (clause not verified)
-  - **Code**: —
-  - **Test**: —
+  - **Code**: `crates/egregora/src/cygnus/mod.rs` · `crates/egregora/src/cygnus/address.rs`
+  - **Test**: `crates/egregora/src/cygnus/tests.rs` · `crates/egregora/src/cygnus/address.rs`
 - **FR-013** `[implemented]` — The system MUST run each group a member belongs to as its own core, under its own identifier, a link belonging to one group and carrying no other group's messages.
   - **Standard**: —
   - **Code**: `crates/egregora/src/core/router.rs` · `crates/egregora/src/runtime.rs`
@@ -246,7 +246,7 @@ see each link close, naming the cause, and the other links unaffected.
 | Dialing an address the adapter wrote | yes | — |
 | Independent streams, each with its priority | no | sends every message on one stream, in the order egregora gives them |
 | A smoothed round-trip time per link | no | measures one from its own messages |
-| The class of a path — local, direct or relayed | no | gives every path the same cost |
+| The class of a path — direct or relayed | no | gives every path the same cost |
 | The state of the host's network interfaces | no | does not freeze its watch when the host loses every interface, and says so |
 
 ### Limits
@@ -259,6 +259,7 @@ see each link close, naming the cause, and the other links unaffected.
 | An address | 256 bytes |
 | Links a group holds at once | 64 |
 | Versions named in a hello | 8 |
+| What waits to be sent on a link of cygnus's adapter | 64 messages and 256 KiB, those being sent included |
 
 ### Key Entities
 
@@ -291,6 +292,12 @@ see each link close, naming the cause, and the other links unaffected.
   proven. With cygnus, admission by its chains and rules decides who may link.
 - cygnus's adapter needs a cygnus endpoint that serves the protocol name the application gives (cygnus's
   specifications 004 and 007).
+- A path's class is direct or relayed, and no more, as iroh classes a path: an IP path or a relay
+  ([LIT-IROH]). A path inside one local network is not told apart from a direct one across the
+  internet: iroh prefers every direct path to a relay, and among direct paths the lowest round-trip
+  time, so a local path wins by its time alone; a guess from the address would mislead as often as it
+  helped; and an application that wants its traffic kept on its local network runs a group confined to
+  it (the maintainer, 2026-12-26).
 - A network layer that cannot give the required capabilities — plain datagrams among them — does not
   carry egregora's links; egregora's own beacon, which travels outside a link, is a later domain's.
 

@@ -25,7 +25,7 @@
 | `specs/status.sh` | What the specification still asks for, by domain |
 | `specs/NNN-<domain>/` | One domain: `spec.md`, `checklists/`, and the plans of its features under `features/` |
 | `Cargo.toml`, `Cargo.lock` | The workspace and every locked package |
-| `crates/egregora/` | The library: the contract, the wire, the core with its links, the views, randomness, the simulated network and the driver on tokio — one module each, one document each in `docs/` |
+| `crates/egregora/` | The library: the contract, the wire, the core with its links, the views, randomness, the simulated network, the driver on tokio and cygnus's adapter — one module each, one document each in `docs/` |
 | `crates/egregora/LICENSE` | A link to `LICENSE`, so the published library carries its terms |
 | `crates/egregora/tests/` | The suites that use only the public interface: the groups' scenarios on the simulated network |
 | `image/Containerfile` | The one build image: a pinned Alpine and a pinned Rust, nothing egregora builds |

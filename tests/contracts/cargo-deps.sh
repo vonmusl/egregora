@@ -30,11 +30,14 @@ failures=0
 
 # The closed lists of crates/egregora/Cargo.toml, one per section; each name's
 # reason is beside it in the manifest and in the research of the feature that
-# brought it (specs/001-links/features/001-links-and-views/research.md, R10).
-# The tests need no crate of their own.
-egregora_dependencies="tokio getrandom thiserror"
+# brought it (specs/001-links/features/001-links-and-views/research.md, R10;
+# cygnus-core and cygnus-aws-lc: R10 and R11 of
+# specs/001-links/features/005-cygnus-adapter/research.md). The tests take one
+# crate of their own: cygnus's backend on AWS-LC, so that no build of the
+# library holds a cryptographic backend.
+egregora_dependencies="tokio getrandom thiserror cygnus-core"
 egregora_build=""
-egregora_dev=""
+egregora_dev="cygnus-aws-lc"
 
 # The workspace's own manifest declares no dependency.
 workspace_dependencies=""
@@ -46,11 +49,14 @@ pins=""
 random="rand rand_core rand_chacha rand_xorshift fastrand oorandom"
 
 # The locked packages: today's count is the ceiling, raised only on purpose.
-# Today, 14: egregora itself, tokio with its macros (proc-macro2, quote, syn,
-# unicode-ident, pin-project-lite, tokio-macros), thiserror with its derive,
-# and getrandom with what it reads the system through (libc, cfg-if, r-efi —
-# the lock keeps every target's).
-ceiling=14
+# 14 before cygnus's adapter: egregora itself, tokio with its macros
+# (proc-macro2, quote, syn, unicode-ident, pin-project-lite, tokio-macros),
+# thiserror with its derive, and getrandom with what it reads the system
+# through (libc, cfg-if, r-efi — the lock keeps every target's). Today, 365:
+# cygnus-core brings its network layer, iroh, with everything it stands on —
+# for every target, as the lock keeps them —, behind the feature cygnus; and
+# the tests' cygnus-aws-lc brings AWS-LC, in test code alone.
+ceiling=365
 
 # The releases reviewed, below which no locked package may fall: none yet.
 floors=""

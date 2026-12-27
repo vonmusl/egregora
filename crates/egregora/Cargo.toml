@@ -19,11 +19,14 @@ categories = ["network-programming"]
 workspace = true
 
 [features]
-default = ["tokio", "os-random"]
+default = ["tokio", "os-random", "cygnus"]
 # The driver that runs the cores over an adapter, on tokio (research R6).
 tokio = ["dep:tokio"]
 # Randomness drawn from the operating system (research R4).
 os-random = ["dep:getrandom"]
+# cygnus's adapter, egregora's default network layer, on cygnus's runtime (specs/001-links FR-012;
+# research R11 of the feature that brought it).
+cygnus = ["dep:cygnus-core", "tokio"]
 
 [dependencies]
 # The driver (research R6): one task for the host, its timers, bounded channels. Simplicity; cygnus's
@@ -33,6 +36,14 @@ tokio = { version = "1.48", optional = true, default-features = false, features 
 getrandom = { version = "0.4", optional = true }
 # Every module's error (Principle XIII). Simplicity; cygnus's.
 thiserror = "2"
+# cygnus's adapter (FR-012): the network layer egregora runs on by default. No default feature: the
+# application turns on what it wants of cygnus for its own endpoint, and cargo joins them.
+cygnus-core = { version = "0.2", optional = true, default-features = false }
+
+[dev-dependencies]
+# The tests' cygnus backend, an implementation of cygnus-core's backend interface on AWS-LC; test code
+# alone, never in a build of the library (specs/001-links, research R10 of the adapter's feature).
+cygnus-aws-lc = "0.1"
 
 [[test]]
 name = "spec_format"

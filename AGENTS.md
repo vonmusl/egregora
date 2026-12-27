@@ -171,6 +171,8 @@ These are the constitution's hard rules, with the detail an author needs.
 - **Every function has a `///` comment stating its intent**, how it relates to its neighbours, and the reason for a choice that is not obvious. A comment that describes behaviour that no longer exists is fixed in the same change.
 - **Blocking code never runs on the async executor.**
 - **Events, not polling** (Principle XVI): a change is published when it happens; a timer exists only where no event does.
+- **Written for a microcontroller** (Principle XVII): the wire format, the core and the views use `core` and `alloc` alone — no lock, file, socket, clock or thread of their own —, and `std` stays at the edge, in the driver, the adapters and the system's randomness. New pure code names `core::` and `alloc::` paths, never a `std` hash map. Every size a member keeps or reads is bounded. Where speed and footprint pull apart, both tunings are offered, with the same features and the same security.
+- **Zero-cost abstractions** (Principle XVIII): a choice made at build time is a generic or a feature; a trait object only for what the application plugs in at run time, asked per link or per change rather than per message wherever it can be.
 - **Tests**: a module's unit tests live in it (`#[cfg(test)]`); suites that need sockets live in the crate's `tests/` and run in the test container; structural checks are POSIX `sh` contracts in `tests/contracts/`, ShellCheck-clean. **No Python** but Spec Kit's.
 
 ### Security — what every change keeps true
