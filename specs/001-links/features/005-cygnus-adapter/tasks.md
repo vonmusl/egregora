@@ -7,7 +7,7 @@ description: "Task list of cygnus's adapter (001 FR-012)"
 
 **Input**: the design documents in `specs/001-links/` — [plan.md](plan.md), [research.md](research.md),
 [data-model.md](data-model.md), [contracts/cygnus.md](contracts/cygnus.md), [quickstart.md](quickstart.md) — and
-the specification [001-links](spec.md)
+the specification [001-links](../../spec.md)
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/; `cygnus-core` 0.2.0 and
 `cygnus-aws-lc` 0.1.0 on crates.io (both published)
@@ -112,7 +112,7 @@ the other; see the link open on both, each naming the other's key, and the hello
 - [X] T026 [P] Correct in `docs/` and `README.md` what the feature made false: `docs/contract.md` (the path's class), `docs/sim.md`, the README's road and its line on the cygnus adapter
 - [X] T027 Run `mise run test`, `mise run lint`, `mise run clippy` and `mise run spec-status` (expect 25 implemented, no deviation); prune the build output no longer used
 - [X] T028 Run `/speckit-converge` until nothing is left to add
-- [ ] T029 Move plan.md, research.md, data-model.md, quickstart.md, contracts/ and this tasks.md to `specs/001-links/features/005-cygnus-adapter/` (`git mv`) in the PR that closes the work
+- [X] T029 Move plan.md, research.md, data-model.md, quickstart.md, contracts/ and this tasks.md to `specs/001-links/features/005-cygnus-adapter/` (`git mv`) in the PR that closes the work
 
 ---
 

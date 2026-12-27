@@ -1,6 +1,6 @@
-//! The adapter's address, version 1 (`specs/001-links/contracts/cygnus.md`; research R3): the
-//! member's key, then the IP addresses and ports it is reached at. Pure — `core` and `alloc` alone
-//! (Principle XVII) —, and read strictly: one address, one byte string.
+//! The adapter's address, version 1 (`specs/001-links/features/005-cygnus-adapter/contracts/cygnus.md`;
+//! research R3): the member's key, then the IP addresses and ports it is reached at. Pure — `core` and
+//! `alloc` alone (Principle XVII) —, and read strictly: one address, one byte string.
 
 use alloc::vec::Vec;
 use core::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};

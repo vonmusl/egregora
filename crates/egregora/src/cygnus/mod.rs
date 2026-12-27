@@ -356,8 +356,8 @@ async fn follow<S: Store>(shared: Arc<Shared<S>>, mut events: cygnus_core::trans
 }
 
 /// The adapter over a cygnus endpoint: every link a connection of its own, admitted by cygnus
-/// (`specs/001-links/contracts/cygnus.md`). One adapter per endpoint and protocol: it takes every
-/// connection opened on its protocol. Dropping it closes every link it holds.
+/// (`specs/001-links/features/005-cygnus-adapter/contracts/cygnus.md`). One adapter per endpoint and
+/// protocol: it takes every connection opened on its protocol. Dropping it closes every link it holds.
 pub struct Cygnus<S: Store = MemoryStore> {
     /// What it shares with its tasks.
     shared: Arc<Shared<S>>,

@@ -1,6 +1,6 @@
 # Data Model: cygnus's adapter
 
-**Plan**: [plan.md](plan.md) · **Specification**: [spec.md](spec.md)
+**Plan**: [plan.md](plan.md) · **Specification**: [spec.md](../../spec.md)
 
 Names are the Rust types the plan introduces; sizes and bounds are the specification's and the
 research's.

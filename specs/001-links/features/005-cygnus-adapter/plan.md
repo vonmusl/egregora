@@ -1,6 +1,6 @@
 # Implementation Plan: cygnus's adapter
 
-**Branch**: `feature/005-cygnus-adapter` | **Specification**: [spec.md](spec.md)
+**Branch**: `feature/005-cygnus-adapter` | **Specification**: [spec.md](../../spec.md)
 
 **Input**: the one `[pending]` requirement of `specs/001-links` — FR-012, cygnus's adapter — with
 User Story 1 and SC-001, which wait on it; it closes the one row of `specs/deviations.md`. The path is
