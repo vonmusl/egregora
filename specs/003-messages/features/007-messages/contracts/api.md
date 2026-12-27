@@ -1,6 +1,6 @@
 # Contract: egregora's Public Interface, Step 0.2
 
-**Specifications**: [003-messages](../spec.md), [001-links](../../001-links/spec.md) FR-015, FR-016 ·
+**Specifications**: [003-messages](../../../spec.md), [001-links](../../../../001-links/spec.md) FR-015, FR-016 ·
 **Data model**: [data-model.md](../data-model.md) · **Research**: [R4](../research.md),
 [R5](../research.md), [R12](../research.md), [R15](../research.md), [R16](../research.md)
 

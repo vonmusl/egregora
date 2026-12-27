@@ -1,6 +1,6 @@
 # Implementation Plan: Messages
 
-**Branch**: `feature/007-messages` | **Specification**: [spec.md](spec.md)
+**Branch**: `feature/007-messages` | **Specification**: [spec.md](../../spec.md)
 
 **Input**: the domain `specs/003-messages`, new in step 0.2 (FR-001 to FR-018), with three
 requirements of `specs/001-links` it brings (FR-010, FR-015, FR-016); the 21 rows of

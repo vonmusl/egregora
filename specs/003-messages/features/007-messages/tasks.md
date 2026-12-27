@@ -7,8 +7,8 @@ description: "Task list of messages, step 0.2 (003 FR-001 to FR-018; 001 FR-010,
 
 **Input**: the design documents in `specs/003-messages/` — [plan.md](plan.md), [research.md](research.md),
 [data-model.md](data-model.md), [contracts/wire.md](contracts/wire.md), [contracts/api.md](contracts/api.md),
-[quickstart.md](quickstart.md) — and the specifications [003-messages](spec.md) and
-[001-links](../001-links/spec.md)
+[quickstart.md](quickstart.md) — and the specifications [003-messages](../../spec.md) and
+[001-links](../../../001-links/spec.md)
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/; constitution 2.0.0
 
@@ -190,8 +190,8 @@ every member that stays (SC-003)
 - [x] T047 [P] `docs/messages.md` (new); `docs/wire.md` (version 2), `docs/core.md`, `docs/runtime.md`, `docs/contract.md`, `docs/sim.md`, `docs/cygnus.md`; `docs/organization.md`
 - [x] T048 [P] `README.md` (the road: 0.2 done; what a member can do), `crates/egregora/README.md` (messages signed, the new calls, the status)
 - [x] T049 Every requirement's state, Code and Test lines in `specs/003-messages/spec.md` and `specs/001-links/spec.md`; the rows out of `specs/deviations.md`; SC measures in the PR
-- [ ] T050 `mise run test`, `mise run clippy`, `sh tests/run.sh contracts`, `sh tests/lint.sh`, `sh specs/status.sh`; the leak check; the stale build outputs swept
-- [ ] T051 Converge: the plan's documents `git mv`'d to `specs/003-messages/features/007-messages/`; the PR
+- [x] T050 `mise run test`, `mise run clippy`, `sh tests/run.sh contracts`, `sh tests/lint.sh`, `sh specs/status.sh`; the leak check; the stale build outputs swept
+- [x] T051 Converge: the plan's documents `git mv`'d to `specs/003-messages/features/007-messages/`; the PR
 
 ---
 

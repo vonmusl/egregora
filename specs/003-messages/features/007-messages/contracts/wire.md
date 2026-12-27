@@ -1,7 +1,7 @@
 # Contract: egregora's Protocol, Version 2
 
-**Specifications**: [001-links](../../001-links/spec.md) FR-008 to FR-010, FR-015, FR-016;
-[002-views](../../002-views/spec.md); [003-messages](../spec.md) · **Research**: [R7](../research.md),
+**Specifications**: [001-links](../../../../001-links/spec.md) FR-008 to FR-010, FR-015, FR-016;
+[002-views](../../../../002-views/spec.md); [003-messages](../../../spec.md) · **Research**: [R7](../research.md),
 [R8](../research.md), [R10](../research.md), [R14](../research.md)
 
 Version 2 replaces version 1: a member of 0.2 names `[2]` in its hello and closes a link whose peer
