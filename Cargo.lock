@@ -604,6 +604,7 @@ version = "0.1.0"
 dependencies = [
  "cygnus-aws-lc",
  "cygnus-core",
+ "ed25519-dalek",
  "getrandom 0.4.4",
  "thiserror 2.0.21",
  "tokio",

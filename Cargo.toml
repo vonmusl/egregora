@@ -18,3 +18,15 @@ missing_docs = "warn"
 # optimized so that what they time means what it says (specs/001-links SC-004).
 [profile.dev.package.egregora]
 opt-level = 2
+
+# A simulated group checks every message's real signature: a thousand members and a hundred messages
+# are a hundred thousand checks, so the signature's crates build optimized in every profile
+# (specs/003-messages, research R17).
+[profile.dev.package.ed25519-dalek]
+opt-level = 3
+
+[profile.dev.package.curve25519-dalek]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3

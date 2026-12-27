@@ -214,7 +214,7 @@ see each link close, naming the cause, and the other links unaffected.
 - **FR-009** `[implemented]` — The system MUST send only messages that are values of the types it declares, each with its version, in the deterministic encoding of RFC 8949; and close a link that sends a message that does not decode as a value of its type, naming the type.
   - **Standard**: [RFC-8949] §4.2 · [NIST-800-53] SI-10 (clause not verified)
   - **Code**: `crates/egregora/src/wire.rs` · `crates/egregora/src/core/links.rs`
-  - **Test**: `crates/egregora/src/wire.rs` · `crates/egregora/src/core/links/tests.rs`
+  - **Test**: `crates/egregora/src/wire/tests.rs` · `crates/egregora/src/core/links/tests.rs`
 - **FR-010** `[pending]` — The system MUST bound what a link can make a member do by the table *Limits*: close a link that sends a message over the size bound, before decoding it; drop, and count, the messages of the views (`specs/002-views`) a link sends above their rate — the messages of `specs/003-messages`, which every link carries for the whole group, bounded by that domain's own limits instead —; and close, and count, a link that opens while its group holds the most links the table allows.
   - **Standard**: [NIST-800-53] SC-5 (clause not verified)
   - **Code**: `crates/egregora/src/core/links.rs`

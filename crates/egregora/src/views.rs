@@ -702,7 +702,7 @@ impl Views {
             Message::NeighbourAnswer { accepted } => self.answer(links, cx, peer, link, accepted),
             Message::Disconnect => self.disconnected(links, cx, link, peer),
             Message::Goodbye => self.goodbye(links, cx, link, peer),
-            Message::Hello { .. } => {}
+            _ => {}
         }
         self.settle(links, cx);
     }
@@ -773,6 +773,11 @@ impl Views {
         self.reserve.clear();
         self.pending.clear();
         self.joining = None;
+    }
+
+    /// The neighbours, each with the link that carries it, by key.
+    pub(crate) fn neighbours(&self) -> impl Iterator<Item = (MemberKey, LinkId)> + '_ {
+        self.active.iter().map(|(key, neighbour)| (*key, neighbour.link))
     }
 
     /// Both views, whole: neighbours by key, the reserve in its order.

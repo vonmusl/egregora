@@ -31,12 +31,15 @@ library="crates/egregora"
 # Each wrapped crate and the paths, under the library's src/, where it may be
 # named: a folder ends in /, a file is named whole. The adapter over cygnus runs
 # on cygnus's own runtime, tokio, so the two meet in cygnus/; cygnus's backend
-# on AWS-LC is the adapter's tests' alone (specs/001-links, research R10).
+# on AWS-LC is the adapter's tests' alone (specs/001-links, research R10). The
+# signature's crate is named where messages are checked, and in the tests' bench,
+# which signs with throwaway keys (specs/003-messages, research R3).
 rules="
 	tokio=runtime.rs,runtime/,cygnus/
 	getrandom=random.rs
 	cygnus_core=cygnus/
-	cygnus_aws_lc=cygnus/tests.rs"
+	cygnus_aws_lc=cygnus/tests.rs
+	ed25519_dalek=messages/signed.rs,testing.rs"
 
 check() {
 	if [ "$2" = ok ]; then

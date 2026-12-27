@@ -101,6 +101,9 @@ struct Queue {
     bytes: usize,
     /// Whether egregora closed the link: the stream ends after what waits.
     closing: bool,
+    /// Whether a message was refused for the queue being full since the link last said it takes
+    /// more.
+    full: bool,
 }
 
 /// What was last reported of a link's path.
@@ -241,7 +244,9 @@ impl<S: Store> Shared<S> {
 
     /// Sends what waits on the link `id`, every message waiting in one call, until it closes: when
     /// egregora closed it, the stream ends after what waits, and the peer closes the connection once it
-    /// reads the end — or this end does, after the wait (research R5, R7).
+    /// reads the end — or this end does, after the wait (research R5, R7). A link that refused a
+    /// message for being full says it takes more once its queue drained to half (research R12 of
+    /// `specs/003-messages`).
     async fn write(self: Arc<Self>, id: LinkId, link: Arc<Link>, mut sender: Sender) {
         loop {
             let (batch, closing) = {
@@ -255,9 +260,18 @@ impl<S: Store> Shared<S> {
                     self.ended(id, &link, error.to_string()).await;
                     return;
                 }
-                let mut queue = locked(&link.queue);
-                queue.count -= batch.len();
-                queue.bytes -= batch.iter().map(Vec::len).sum::<usize>();
+                let ready = {
+                    let mut queue = locked(&link.queue);
+                    queue.count -= batch.len();
+                    queue.bytes -= batch.iter().map(Vec::len).sum::<usize>();
+                    let drained = queue.count <= QUEUE / 2 && queue.bytes <= QUEUE_BYTES / 2;
+                    let ready = queue.full && drained;
+                    queue.full &= !drained;
+                    ready
+                };
+                if ready && link.is_open() && self.events.report(LinkEvent::Ready { link: id }).await.is_err() {
+                    return;
+                }
                 continue;
             }
             if closing {
@@ -393,9 +407,10 @@ impl<S: Store> Drop for Cygnus<S> {
 }
 
 impl<S: Store> Adapter for Cygnus<S> {
-    /// The five required, the round-trip time and the class of the path.
+    /// The five required, the round-trip time, the class of the path, and a link that refused for
+    /// being full saying when it takes more.
     fn capabilities(&self) -> Capabilities {
-        Capabilities { rtt: true, path_class: true, ..Capabilities::required() }
+        Capabilities { rtt: true, path_class: true, ready: true, ..Capabilities::required() }
     }
 
     /// The endpoint's key, and where cygnus knows it is reached now.
@@ -409,18 +424,25 @@ impl<S: Store> Adapter for Cygnus<S> {
         self.runtime.spawn(Arc::clone(&self.shared).dial(address.clone()));
     }
 
-    /// Puts `bytes` in the link's queue, refused past [`QUEUE`] messages or [`QUEUE_BYTES`] bytes
-    /// waiting, or once the link is closed.
+    /// Puts `bytes` in the link's queue; refused once the link is closed, and past [`QUEUE`]
+    /// messages or [`QUEUE_BYTES`] bytes waiting as full, giving the message back, the link open
+    /// (`specs/001-links` FR-016).
     fn send(&self, link: LinkId, bytes: Vec<u8>) -> Result<(), SendError> {
-        let refused = |cause: String| SendError { link, cause };
-        let open = self.shared.link(link).ok_or_else(|| refused("the link is closed".to_owned()))?;
+        let Some(open) = self.shared.link(link) else {
+            return Err(SendError { link, cause: "the link is closed".to_owned(), full: None });
+        };
         {
             let mut queue = locked(&open.queue);
-            if queue.count >= QUEUE {
-                return Err(refused(format!("{QUEUE} messages already wait to be sent, the most a link holds")));
-            }
-            if queue.bytes + bytes.len() > QUEUE_BYTES {
-                return Err(refused(format!("{} bytes would wait to be sent, over the {QUEUE_BYTES} a link holds", queue.bytes + bytes.len())));
+            let cause = if queue.count >= QUEUE {
+                Some(format!("{QUEUE} messages already wait to be sent, the most a link holds"))
+            } else if queue.bytes + bytes.len() > QUEUE_BYTES {
+                Some(format!("{} bytes would wait to be sent, over the {QUEUE_BYTES} a link holds", queue.bytes + bytes.len()))
+            } else {
+                None
+            };
+            if let Some(cause) = cause {
+                queue.full = true;
+                return Err(SendError { link, cause, full: Some(bytes) });
             }
             queue.count += 1;
             queue.bytes += bytes.len();

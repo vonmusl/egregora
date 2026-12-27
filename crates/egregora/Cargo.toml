@@ -6,7 +6,7 @@
 # feature each, on by default, so an application can opt out of either.
 [package]
 name = "egregora"
-description = "An overlay for groups of members over any network layer: links, views of neighbours, a simulated network"
+description = "An overlay for groups of members over any network layer: links, views of neighbours, signed messages every member hears once, a simulated network"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -40,6 +40,10 @@ thiserror = "2"
 # cygnus's adapter (FR-012): the network layer egregora runs on by default. No default feature: the
 # application turns on what it wants of cygnus for its own endpoint, and cargo joins them.
 cygnus-core = { version = "0.2", optional = true, default-features = false }
+# The check of every message's signature (specs/003-messages FR-003): Ed25519, verified strictly,
+# the maintainer's choice, as merkv and cygnus check theirs. Already in the lock through cygnus-core;
+# no default feature, so it builds without the standard library (research R3 of 003).
+ed25519-dalek = { version = "3", default-features = false }
 
 [dev-dependencies]
 # The tests' cygnus backend, an implementation of cygnus-core's backend interface on AWS-LC; test code

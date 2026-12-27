@@ -10,11 +10,12 @@ fn network(seed: u64) -> Network {
     Network::new(seed, Capabilities::all()).unwrap()
 }
 
-/// Adds a member with the given contacts.
+/// Adds a member with the given contacts, signing with a throwaway key drawn from the network.
 fn add(net: &mut Network, contacts: &[MemberKey]) -> MemberKey {
     let mut config = Config::new(GROUP);
     config.contacts = contacts.iter().map(|key| net.member(*key).unwrap()).collect();
-    net.add(config).unwrap()
+    let signer = crate::testing::Throwaway::from_secret(net.secret());
+    net.add(config, signer).unwrap()
 }
 
 /// The links that opened at a member, with their peer and whether it dialed.
