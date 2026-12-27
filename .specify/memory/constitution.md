@@ -69,14 +69,14 @@ Each tenet, the goals it motivates, and the principles that carry it into the sp
 
 | Tenet | Goals | Principles |
 |---|---|---|
-| T1 The group lives on its members' machines | G2 | I, VII, X |
+| T1 The group lives on its members' machines | G2 | I, VII, X, XVII |
 | T2 No trusted third party | G2, G3 | IV, VII, X |
 | T3 The group belongs to its owner | G2, G3 | I, IV, VII, X |
 | T4 Free as in freedom | G5, G6 | I, III, XII |
 | T5 No center, no leader | G1, G4 | V, VI |
-| T6 Small machines count | G1, G4, G5 | III, V, VI, VIII, IX, XIV |
-| T7 Simple and layered | G5, G6 | I, III, VII, XII, XIV, XVI |
-| T8 Secure without compromise, and honest | G3, G7 | II, IV, VII, IX, X, XI, XIII, XIV, XV |
+| T6 Small machines count | G1, G4, G5 | III, V, VI, VIII, IX, XIV, XVII, XVIII |
+| T7 Simple and layered | G5, G6 | I, III, VII, XII, XIV, XVI, XVIII |
+| T8 Secure without compromise, and honest | G3, G7 | II, IV, VII, IX, X, XI, XIII, XIV, XV, XVII, XVIII |
 
 ## Core Principles
 
@@ -403,6 +403,63 @@ event would say.
 
 **From the philosophy** — T7; G6: work only when something happens, and the whole picture at once.
 
+### XVII. Ready for a Microcontroller
+
+egregora is written to run, one day, wherever a group's members are — down to a microcontroller such
+as an ESP32 — **with no loss of features and no loss of security**: the whole stack — the network layer
+cygnus, egregora and the store merkv ([LIT-CYGNUS], [LIT-MERKV]) — usable by an application that has no
+operating system's standard library. It stands beside Principle XVI: what runs on such a device reacts
+to events, and spends nothing while nothing happens.
+
+- **`std` is a feature, on by default.** Turned off, what is left builds on `core` and `alloc` alone;
+  until that day, every module is written for it.
+- **Pure logic is pure.** The wire format, the hello, the views, the tree, the watch — every format and
+  every decision — use `core` and `alloc` alone: no lock, no file, no socket, no clock and no thread of
+  their own; time comes in as a number, randomness through the interface the group is given. What
+  needs an operating system — the driver, an adapter's network layer, the system's randomness — stays
+  at the edge, in modules of its own.
+- **Every bound written, every size known** (Principle IX), so the memory a deployment needs is counted
+  before it runs.
+- **Nothing traded for size.** A build for a microcontroller offers what the others offer, with the
+  same checks; what cannot run there yet is said, never quietly left out.
+- **Tuned both ways.** Where speed and footprint pull apart — a cache, an index, a window kept in
+  memory, a buffer —, egregora offers both: a tuning for speed and fast in-memory access on a host with
+  room, and one for a device short of memory or of processor; the same features and the same security
+  under either, the choice the application's — a feature when it is made at build time, an option when
+  at run time (Principle XVIII).
+
+**Why:** a group is only as owned as the smallest device in it: a sensor that cannot join on the terms
+a server joins on either joins on weaker ones, or through a gateway that speaks for it.
+
+**From the philosophy** — T1, T6, T8; G5, G7: the group lives on its members' machines, the smallest
+included (T1); small machines count (T6), and any machine carries egregora (G5); the same protection on
+every member (T8, G7).
+
+### XVIII. Zero-Cost Abstractions
+
+egregora highly favours **zero-cost abstractions**, across the whole library: an abstraction costs
+nothing at run time beyond the code it stands for. It stands beside Principles XVI and XVII.
+
+- **Static first.** Where a choice is made when the program is built — the adapter of a network layer,
+  the source of randomness, a feature —, it is a generic or a feature the compiler resolves, not a
+  lookup at run time.
+- **Dynamic only where the choice comes at run time.** What an application plugs in while it runs may
+  be a trait object: asked once per link or per change where it can be, and on the hot path only where
+  the layer under it already dispatches the same way.
+- **The hot path adds nothing.** On every path a message takes, an abstraction adds no allocation, no
+  copy, no lock and no indirection that hand-written code would not have; a type that only names a
+  value — a member's key, which is its 32 bytes, a group's identifier, a link — is that value.
+- **Measured, not assumed.** Where a cost is in doubt, it is measured on the slowest host egregora is
+  tested on, and the measure is written beside the decision; an abstraction that costs at run time
+  where none could is justified in the plan that adds it.
+
+**Why:** a library pays for its abstractions in every program built on it, on every message; and on a
+microcontroller (Principle XVII), what an abstraction costs is what the device has no more of.
+
+**From the philosophy** — T6, T7, T8; G5, G6: small machines count, and nothing spends what they need
+(T6, G5); simple at run time as in the source (T7); a foundation others build on without paying for its
+abstractions (G6); the strongest protection affordable on the smallest member (T8).
+
 ## Hard Rules
 
 They admit no exception, and every plan is checked against each one.
@@ -578,4 +635,4 @@ violation passes only when justified in *Complexity Tracking* and accepted by th
 day-to-day working rules — commands, code conventions, the PR process — are in
 [`AGENTS.md`](../../AGENTS.md), which is subordinate to this document.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-26
+**Version**: 1.2.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-26
