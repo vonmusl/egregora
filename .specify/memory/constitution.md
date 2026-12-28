@@ -320,7 +320,7 @@ bytes per queue, the beacons heard per sender and per second, the members a susp
 - **No message has a size egregora fixes for all.** Each type of message is bounded by its own fields
   — so many names, a credential of so many bytes —, and a body by the bound the application declares
   when it joins a group, for the messages it carries there.
-- **What a member holds while it receives is bounded by budgets**, in bytes, per link and per host: a
+- **What a member holds while it receives is bounded by budgets**, in bytes, per link and per group: a
   member takes in a body only while its budget has room, so a network layer with flow control makes
   the sender wait instead of the member holding more ([RFC-9000]); a body larger than the whole budget
   is refused at its header, before a byte of it is read.
