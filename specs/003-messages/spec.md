@@ -8,24 +8,28 @@ A member publishes a message once, to its group, and the message **reaches every
 links reach, its body crossing each link once**, and each member applying it once however many paths
 bring it. Its body travels eagerly along a tree of its own origin; every other neighbour hears only its
 name, and asks for the body when the tree fails it ([LIT-PLUMTREE]). Every message is **signed by the
-member that publishes it and checked — the signature, and whether its origin is a member — before any
-member acts on it or passes it on**. A body that does not come is asked for when an event says it will
-not — the link it was expected on ends, no neighbour is left to push it —, and otherwise when a safety
-deadline drawn from the link's round-trip time runs out: the one timer of this domain. A member can
-also hand a body to one neighbour alone, which goes no farther than their link.
+member that publishes it and checked — the signature, whether its origin is a member, and the
+application's own check of the message — before any member acts on it or passes it on**; once the check
+takes it, the member passes it on and hands it to the application at once, side by side, neither waiting
+for the other. A body that does not come is asked for when an event says it will not — the link it was
+expected on ends, no neighbour is left to push it —, and otherwise when a safety deadline drawn from the
+link's round-trip time runs out: the one timer of this domain. A member can also hand a body to one
+neighbour alone, which goes no farther than their link.
 
-**In scope**: publishing; signing and checking a message; the judge of origins and its verdicts;
+**In scope**: publishing; signing and checking a message; the judge of origins and its verdicts; the
+application's check of every message and its answers; the bound of a body the application declares;
 naming a message and applying it once; the tree of each origin; announcing names; content names that
 stay the same across origins; asking for a missing body, and telling the application of one that is
 lost; the bodies kept to answer; what a path's class lets travel eagerly; a body to one neighbour; what
 the application hears; the bounds and the parameters of each group.
 
 **Out of scope**: links, the hello, the numbering of every message on a link and the contract
-(`specs/001-links`); the neighbours and the reserve (`specs/002-views`); watching who is alive, finding
-members by a beacon, the delivery classes and their order, trees that prefer the cheaper path and a
-split group that heals, which later domains specify. A member that was away is not given the messages
-published while it was: bringing a replica up to date is the application's, over the links and events
-this domain and `specs/002-views` give it.
+(`specs/001-links`); how what a member sends waits and travels — the delivery classes, a stream per
+body, the budgets, datagrams — (`specs/004-delivery`); the neighbours and the reserve
+(`specs/002-views`); watching who is alive, finding members by a beacon, trees that prefer the cheaper
+path and a split group that heals, which later domains specify. A member that was away is not given the
+messages published while it was: bringing a replica up to date is the application's, over the links and
+events this domain and `specs/002-views` give it.
 
 ## Normative References
 
@@ -151,6 +155,33 @@ every member apply it once.
 
 ---
 
+### User Story 6 - The application checks every message before it spreads (Priority: P1)
+
+A member's message can still be one the group must not carry: a stale value, a malformed one, a write
+the application's rules refuse. The application's check sees every message before it goes on; a
+message it takes is passed on while the application keeps it, neither waiting for the other.
+
+**Why this priority**: only the application knows what its messages mean, and what one member passes
+on unchecked reaches all (constitution, Principle IV).
+
+**Independent Test**: on the simulated network, join a group whose check refuses some contents and says
+others are already held; publish both kinds and good ones; see the refused and held ones reach no
+neighbour and the good ones applied everywhere; and, with an application that takes a long time to keep
+each message, see a message cross the group as fast as with one that keeps at once.
+
+**Acceptance Scenarios**:
+
+1. **Given** a message the check refuses, **When** it arrives, **Then** it is dropped and counted,
+   never passed on, and not asked for again
+2. **Given** a message the check takes, **When** it is taken, **Then** it is passed on and handed to
+   the application in the same step
+3. **Given** a message whose content the application already holds, **When** it arrives, **Then** it
+   is neither handed to the application nor passed on
+4. **Given** a group's configuration with no body bound, **When** the application joins, **Then** the
+   join is refused, naming the bound
+
+---
+
 ### Edge Cases
 
 - A message arrives from an origin the member has never heard of, past the bound of origins → refused
@@ -164,6 +195,10 @@ every member apply it once.
 - A neighbour floods names → those past the bound of waits are refused and counted; the waits already
   held go on.
 - The judge holds more messages than the bound → the oldest held is dropped and counted.
+- The check refuses a message → it is marked applied, so its copies are dropped by the window
+  without asking the check again.
+- An application that takes long to keep what it was handed → the message has gone on already; the
+  group never waits for it.
 - A message is published while the member has no neighbour → it is applied by no one else, and its
   publisher is not told otherwise: a message is not stored for members that come later.
 
@@ -171,11 +206,11 @@ every member apply it once.
 
 ### Functional Requirements
 
-- **FR-001** `[implemented]` — The system MUST let the application publish a body to a group it joined: sign it (FR-002), name it by the member's key as its origin, the member's incarnation and the next sequence of that incarnation, counted from 1, carry it to every member the group's links reach (FR-007), and give the application its name; and refuse, naming why, a body over the bound of the table *Limits*, a group the member left, or a sequence that would pass its largest value.
+- **FR-001** `[pending]` — The system MUST let the application publish a body to a group it joined: sign it (FR-002), name it by the member's key as its origin, the member's incarnation and the next sequence of that incarnation, counted from 1, carry it to every member the group's links reach (FR-007) in the delivery class the application gives (`specs/004-delivery` FR-001), and give the application its name; and refuse, naming why, a body over the group's body bound (FR-020), a group the member left, or a sequence that would pass its largest value.
   - **Standard**: [LIT-PLUMTREE] (clause not verified)
   - **Code**: `crates/egregora/src/messages/mod.rs` · `crates/egregora/src/runtime.rs`
   - **Test**: `crates/egregora/src/messages/tests.rs` · `crates/egregora/src/runtime/tests.rs` · `crates/egregora/tests/groups.rs` · `crates/egregora/src/core/tests.rs`
-- **FR-002** `[implemented]` — The system MUST sign every message a member publishes in Ed25519 without prehash ([RFC-8032] §5.1.6), under a context of its own that never travels — a signature made for a message never passes for anything else egregora signs —, over one canonical encoding of the group's identifier, the origin's key, the incarnation, the sequence, the content name when one is given and the body; with the key a signer the application hands in holds, which signs with Ed25519 alone.
+- **FR-002** `[pending]` — The system MUST sign every message a member publishes in Ed25519 without prehash ([RFC-8032] §5.1.6), under a context of its own that never travels — a signature made for a message never passes for anything else egregora signs —, over one canonical encoding of the group's identifier, the origin's key, the incarnation, the sequence, the content name when one is given, the delivery class and its slot (`specs/004-delivery` FR-001) and the body; with the key a signer the application hands in holds, which signs with Ed25519 alone.
   - **Standard**: [RFC-8032] §5.1.6 (clause not verified)
   - **Code**: `crates/egregora/src/messages/signed.rs` · `crates/egregora/src/wire.rs` · `crates/egregora/src/messages/mod.rs`
   - **Test**: `crates/egregora/src/messages/signed.rs` · `crates/egregora/src/wire/tests.rs` · `crates/egregora/src/runtime/tests.rs`
@@ -191,11 +226,11 @@ every member apply it once.
   - **Standard**: —
   - **Code**: `crates/egregora/src/messages/mod.rs` · `crates/egregora/src/wire.rs`
   - **Test**: `crates/egregora/src/messages/tests.rs`
-- **FR-006** `[implemented]` — The system MUST apply each message once, however many paths bring it: keep, per origin, the latest incarnation heard and which of the last sequences of it were applied, within the window of *Limits* ([RFC-4303] §3.4.3); refuse and count, without effect, a message of an earlier incarnation, one already applied, one too far behind the latest to be told from a repeat, one of the member itself, and one from a new origin past the bound of origins; and mark a message applied only after its signature checked and the judge took it, so a copy with a forged body under a genuine name leaves the genuine message to be applied when it comes.
+- **FR-006** `[pending]` — The system MUST apply each message once, however many paths bring it: keep, per origin, the latest incarnation heard and which of the last sequences of it were applied, within the window of *Limits* ([RFC-4303] §3.4.3); refuse and count, without effect, a message of an earlier incarnation, one already applied, one too far behind the latest to be told from a repeat, one of the member itself, and one from a new origin past the bound of origins; and mark a message applied only after its signature checked, the judge took it and the application's check answered (FR-019), so a copy with a forged body under a genuine name leaves the genuine message to be applied when it comes.
   - **Standard**: [RFC-4303] §3.4.3 (clause not verified)
   - **Code**: `crates/egregora/src/messages/window.rs` · `crates/egregora/src/messages/mod.rs`
   - **Test**: `crates/egregora/src/messages/window/tests.rs` · `crates/egregora/src/messages/tests.rs`
-- **FR-007** `[implemented]` — The system MUST carry a message's body along a tree of its origin and only its name elsewhere ([LIT-PLUMTREE]): start an origin's tree with every neighbour eager; make a neighbour that joins eager in every origin's tree; pass an applied body on to the eager neighbours and its name to the others, never to the neighbour it came from nor to one known to hold it; and, when a body arrives again, have the link it came on stop pushing that origin's bodies — that origin alone, every other origin's tree unchanged.
+- **FR-007** `[pending]` — The system MUST carry a message's body along a tree of its origin and only its name elsewhere ([LIT-PLUMTREE]): start an origin's tree with every neighbour eager; make a neighbour that joins eager in every origin's tree; pass an applied body on to the eager neighbours and its name to the others, never to the neighbour it came from nor to one known to hold it; and, when a body arrives again — or the header of one already held or being taken in (`specs/004-delivery` FR-005) —, have the link it came on stop pushing that origin's bodies — that origin alone, every other origin's tree unchanged.
   - **Standard**: [LIT-PLUMTREE] (clause not verified)
   - **Code**: `crates/egregora/src/messages/tree.rs`
   - **Test**: `crates/egregora/src/messages/tree/tests.rs` · `crates/egregora/src/messages/tests.rs` · `crates/egregora/tests/groups.rs`
@@ -223,7 +258,7 @@ every member apply it once.
   - **Standard**: [LIT-PLUMTREE] (clause not verified)
   - **Code**: `crates/egregora/src/messages/tree.rs`
   - **Test**: `crates/egregora/src/messages/tree/tests.rs`
-- **FR-014** `[implemented]` — The system MUST let the application send a body to one neighbour of a group, on their link alone and never passed on, the neighbour's application hearing it with the sender's key as the link proved it; and refuse, naming why, a body over the bound of *Limits*, a member that is not a neighbour, or a link that closed.
+- **FR-014** `[pending]` — The system MUST let the application send a body to one neighbour of a group, on their link alone and never passed on, the neighbour's application hearing it with the sender's key as the link proved it; let the application mark such a body as one a later message repairs, which then goes as a datagram when it fits (`specs/004-delivery` FR-009); and refuse, naming why, a body over the group's body bound (FR-020), a member that is not a neighbour, or a link that closed.
   - **Standard**: —
   - **Code**: `crates/egregora/src/messages/mod.rs` · `crates/egregora/src/runtime.rs`
   - **Test**: `crates/egregora/src/messages/tests.rs` · `crates/egregora/tests/groups.rs` · `crates/egregora/src/core/tests.rs`
@@ -243,6 +278,14 @@ every member apply it once.
   - **Standard**: —
   - **Code**: `crates/egregora/src/messages/mod.rs` · `crates/egregora/src/runtime.rs`
   - **Test**: `crates/egregora/src/messages/tests.rs` · `crates/egregora/src/runtime/tests.rs` · `crates/egregora/src/core/tests.rs`
+- **FR-019** `[pending]` — The system MUST require a check of the application's own for every group the application joins, and give it every message that travels beyond the link it came on, once its signature checked and the judge took its origin — with its origin, the neighbour that brought it, its content name and its body —; and do as it answers: take — mark the message applied, and pass it on (FR-007) and hand it to the application (FR-015) in the same step, neither waiting for the other —; refuse — mark it applied, drop and count it, and never pass it on nor ask for it again —; or already held — mark it applied, and neither hand it to the application nor pass it on.
+  - **Standard**: —
+  - **Code**: —
+  - **Test**: —
+- **FR-020** `[pending]` — The system MUST take, when the application joins a group, the bound of a body it declares for that group — required, with no default, from 1 byte to 4 GiB less one —; refuse the join, naming the option, without one, or with budgets (`specs/004-delivery` FR-012) or bytes of bodies kept to answer below it, unless no bodies are kept; refuse, naming why, to publish or send a body over it; and stop a body over it at its header (`specs/004-delivery` FR-006).
+  - **Standard**: [NIST-800-53] SC-5 (clause not verified)
+  - **Code**: —
+  - **Test**: —
 
 ### Limits
 
@@ -250,7 +293,7 @@ The defaults, each set per group within its range (FR-017).
 
 | Limit | Default | Range |
 |---|---|---|
-| A body | the bound of a message on a link (`specs/001-links`), less the message's own fields | — |
+| A body | none: the application declares it when it joins the group (FR-020) | 1 byte to 4 GiB less one |
 | A content name | 64 bytes | — |
 | Sequences an origin's window remembers | 1024 | — |
 | Origins a member keeps a window for | 8192 | 64 to 65536 |
@@ -280,6 +323,8 @@ The defaults, each set per group within its range (FR-017).
 - **Wait**: a body named and not yet received: its announcers, the one asked, its deadline — or the
   neighbour whose room for a request it waits for.
 - **Judge**: the application's answer to whether an origin is a member: yes, no, or hold.
+- **Check**: the application's answer to whether a message from a member is one the group carries:
+  take it, refuse it, or already held.
 - **Credential**: bytes the application gives with its signer, which the judge reads.
 
 ## Success Criteria *(mandatory)*
@@ -299,6 +344,10 @@ The defaults, each set per group within its range (FR-017).
   origin the judge refuses reaches any neighbour.
 - **SC-005**: A member on the reference board (Raspberry Pi 4) checks, applies and passes on a thousand
   messages of 1 KiB a second.
+- **SC-006**: No message the application's check refuses or says it holds reaches any neighbour, and,
+  with an application that takes fifty simulated milliseconds to keep each message it is handed, every
+  member of a settled simulated group of a thousand members still applies a published message within
+  two simulated seconds, in 100% of the runs.
 
 ## Assumptions
 
@@ -310,6 +359,9 @@ The defaults, each set per group within its range (FR-017).
   peers refuse until its incarnation passes the last they saw.
 - A message is not stored for members that come later: a replica that must be complete is brought up
   to date by the application, over a neighbour's link, when a neighbour is taken.
+- The application's check answers at once, from what the application holds in memory — with merkv,
+  its copy of the collection —, and never waits on a disk or a network; what the application keeps
+  on its disk it keeps after the check, while egregora spreads the message.
 - Round-trip times and classes of path come from the network layer, when it gives them
   (`specs/001-links`); a link that gives none is direct, with no round-trip time measured.
 

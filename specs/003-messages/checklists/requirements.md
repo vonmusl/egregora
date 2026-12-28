@@ -36,6 +36,8 @@ meant to shrink.
 - Ed25519 without prehash, and its strict check (FR-002, FR-003): the one signature egregora makes,
   which every member applies alike
 - The limits (the table *Limits*): the sizes and timings every member of a group applies alike
+- The body bound (FR-020): the one size the application declares, which every member of a group applies
+  alike
 - The reference board (SC-005): the smallest machine the success criteria are measured on
 
 ## Notes

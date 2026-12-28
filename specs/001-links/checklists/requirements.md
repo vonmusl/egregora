@@ -36,7 +36,7 @@ meant to shrink.
 - Ed25519 (FR-002, the table *The contract*): the key that names a link's peer, the only signature algorithm egregora allows
 - The deterministic encoding of RFC 8949 (FR-009): the bytes every message crosses the link in
 - cygnus and its members' protocol (FR-012, Assumptions): the default network layer egregora ships an adapter for
-- Streams, round-trip times and classes of path (the table *The contract*): the capabilities a network layer may give, named so an adapter knows what to declare
+- Streams, a stream its receiver stops, flow control, datagrams, round-trip times and classes of path (the table *The contract*): the capabilities a network layer may give, named so an adapter knows what to declare
 - The limits (the table *Limits*): security parameters every member applies to its links
 
 ## Notes
