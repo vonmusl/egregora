@@ -137,12 +137,19 @@ every protocol of egregora is proven on it.
   Ed25519 public key; confidentiality and integrity of everything it carries; reliable, ordered
   delivery of whole messages, both ways; events when it opens and when it closes, with the reason; and
   dialing an address the adapter understands.
-- **What a link may give, and what egregora does without it:** independent streams with their own
-  priorities ([RFC-9000]) — without them, egregora orders its delivery classes over one stream itself;
-  a smoothed round-trip time ([RFC-9002]) — without it, egregora measures one from its own messages; the
-  class of the path, local, direct or relayed — without it, every path costs the same; and the state
-  of the machine's network interfaces — without it, egregora does not freeze its watch when the cable
-  is out, and says so.
+- **What a link may give, and what egregora does without it:**
+  - independent streams, each with its own priority, which the receiving end can stop reading
+    ([RFC-9000]) — with them, every body travels on a stream of its own, and a copy a member already
+    holds is stopped after its header; without them, bodies go on the link's one stream after
+    egregora's own messages, and a copy already held is read and thrown away;
+  - flow control the receiving end drives ([RFC-9000]) — with it, a member that stops reading makes
+    the sender wait; without it, a link that sends more than the receiver's budget holds is closed;
+  - unreliable datagrams, with the largest the path carries now ([RFC-9221]) — with them, what may be
+    lost travels as a datagram when it fits; without them, on the link's stream;
+  - a smoothed round-trip time ([RFC-9002]) — without it, egregora measures one from its own messages;
+  - the class of the path, direct or relayed — without it, every path costs the same;
+  - and the state of the machine's network interfaces — without it, egregora does not freeze its
+    watch when the cable is out, and says so.
 - **Addresses are opaque.** An address is bytes the adapter wrote and only the adapter reads; egregora
   stores and passes them along, and never parses them.
 - **Who may join is the network layer's first.** The link is admitted or refused by the network layer
@@ -161,23 +168,33 @@ simple and replaceable (T7, G6).
 
 Every message that travels beyond the link it was sent on is **signed by the Ed25519 key of the member
 that published it** ([RFC-8032]), under a context of its own, over one canonical encoding that names its
-group; and every member that receives it checks the signature and **judges the author** — is this key,
-with the credential it carries, a member of the group? — **before it acts on the message, and before it
-passes it on**. A body handed to one neighbour, which goes no farther than their link, is proven by the
-link that carries it.
+group; and every member that receives it checks the signature, **judges the author** — is this key,
+with the credential it carries, a member of the group? — and **has the application check the message
+itself**, **before it acts on the message, and before it passes it on**. A body handed to one
+neighbour, which goes no farther than their link, is proven by the link that carries it.
 
-- **Checked before relayed, always.** No message reaches a neighbour's queue before its author is
-  judged and its signature checked; egregora never relays first and checks later.
+- **Checked before relayed, always.** No message reaches a neighbour's queue before its signature is
+  checked, its author judged and the application's check took it; egregora never relays first and
+  checks later.
 - **The judge is pluggable.** Whether a key belongs to the group is a question the application
   answers through an interface — yes, no, or hold until it knows —, from the key and the credential the
   author's messages carry once on each link: with cygnus, the member's signed record and the chain that
   admits its links. egregora asks it of every author, not only of the neighbour that delivered the
   message.
+- **The application checks what it is given, and no group runs without it.** Joining a group takes a
+  check of the application's own: given a message's origin, the neighbour that brought it, its content
+  name and its body, it takes the message, refuses it, or says it already holds it. A message the check
+  takes is then relayed and handed to the application **at once, side by side**: the application keeps
+  it while egregora spreads it, and neither waits for the other.
 - **What a member says of itself, only it says.** A member's record, its goodbye and the answer to a
   suspicion against it carry its own signature; a neighbour can carry them, never forge them.
 
 **Why:** in an overlay, every member is a gate. A message one member passes on unchecked reaches all
-the others, and a member admitted to the group must still not speak for another.
+the others, and a member admitted to the group must still not speak for another. A member's message can
+still be one the group must not carry — a stale value, a malformed one, a write the application's rules
+refuse —, and only the application can tell; so it is asked before the message travels on. Once it has
+said yes, nothing is gained by making the spreading wait for the application's disk, nor the disk for
+the spreading.
 
 **From the philosophy** — T2, T3, T8; G3, G7: authorship is proven by a signature, not by trust in
 whoever passed the message along (T2); who belongs is the owner's to say (T3, G3); and every member
@@ -195,6 +212,9 @@ A message published once **reaches every member the group can reach, crossing ea
   messages has its own tree, so a tree follows the shape of the group around its own source.
 - **Small bodies go, large ones are announced.** A body under a bound travels on the tree; a larger
   one is only announced, and pulled by whoever needs it.
+- **A body crosses a link once, even when two push it.** A copy that comes while a member already holds
+  the body, or is already taking it in from another link, is stopped after its header, where the link
+  can stop it.
 - **Each message is applied once.** A message is named by its origin, the origin's incarnation and a
   sequence; a member keeps, per origin, the latest incarnation and a window of the sequences it has
   applied, and applies nothing twice, however many paths bring it.
@@ -276,11 +296,18 @@ Everything egregora carries has a **delivery class**, and the class decides how 
   payload, which yields to the rest.
 - **One queue per neighbour and class**, each with a bound in messages and in bytes. A full queue of a
   class that promises delivery makes the sender wait; only a superseded latest value is ever dropped.
-- **Over a link with independent streams**, each class has its own, with its own priority; over a
-  link with one stream, egregora orders them itself.
+- **Over a link with independent streams**, egregora's own messages — the hello, the views, names and
+  requests — keep the link's stream, at the highest priority, and each body travels on a stream of its
+  own, at its class's priority: a large body never holds up a command, nor another body. Over a link
+  with one stream, egregora orders them itself.
+- **What may be lost travels as a datagram.** A message its sender marks as one a later message
+  repairs — an application's summary to one neighbour, egregora's own prunes and probes — goes as a
+  datagram when the link gives them and it fits what the path carries now; everything else, and all of
+  it on a link without datagrams, goes reliably.
 
 **Why:** on a slow link, a command stuck behind a large payload arrives too late to matter; and a queue
-with no bound is a memory leak with a network attached.
+with no bound is a memory leak with a network attached. A message that a later one repairs anyway
+need not wait for a retransmission, nor hold up what comes after it.
 
 **From the philosophy** — T6; G1, G5: small machines on weak links need their urgent messages through
 first, and bounded memory while they wait (T6, G1, G5).
@@ -288,13 +315,23 @@ first, and bounded memory while they wait (T6, G1, G5).
 ### IX. Bounded, for Small Machines
 
 Every input and every collection has a bound: neighbours, reserve, origins tracked, messages waiting,
-bytes per queue, the size of a message and of a body sent on the tree, the beacons heard per sender
-and per second, the members a suspicion is sent to. Each bound is written down with its default, and
-the design never assumes a server's memory or a constant link ([RFC-7228], [ETSI-303-645],
-[NIST-800-53] SC-5).
+bytes per queue, the beacons heard per sender and per second, the members a suspicion is sent to.
+
+- **No message has a size egregora fixes for all.** Each type of message is bounded by its own fields
+  — so many names, a credential of so many bytes —, and a body by the bound the application declares
+  when it joins a group, for the messages it carries there.
+- **What a member holds while it receives is bounded by budgets**, in bytes, per link and per host: a
+  member takes in a body only while its budget has room, so a network layer with flow control makes
+  the sender wait instead of the member holding more ([RFC-9000]); a body larger than the whole budget
+  is refused at its header, before a byte of it is read.
+- **Each bound and each budget is written down with its default**, tuned both ways (Principle XVII),
+  and the design never assumes a server's memory or a constant link ([RFC-7228], [ETSI-303-645],
+  [NIST-800-53] SC-5).
 
 **Why:** an overlay that runs on small boards meets exhaustion first; an unbounded input is a denial of
-service waiting for its sender.
+service waiting for its sender. A cap on every message is the wrong bound: it limits what the
+application may say, and a peer still fills memory with many messages under it. What has to be bounded
+is the memory, and a transport with flow control already makes the sender wait.
 
 **From the philosophy** — T6, T8; G5, G7: small machines count (T6, G5), and an honest library says
 where its limits are (T8, G7).
@@ -477,8 +514,8 @@ They admit no exception, and every plan is checked against each one.
    decision**, and none is replaced without asking.
 4. **egregora makes no key, persists nothing, and its core opens nothing** (Principle I).
 5. **Nothing unchecked is relayed or delivered** (Principle IV): no message that travels beyond the link
-   it was sent on reaches a neighbour's queue or the application before its author is judged and its
-   signature checked.
+   it was sent on reaches a neighbour's queue, or is handed to the application as taken, before its
+   signature is checked, its author judged and the application's own check took it.
 6. **A link that does not keep the contract is refused** (Principle III).
 7. **Every input from outside has a bound** (Principle IX).
 8. **The core does no input or output** (Principle I): networks and discovery media are reached only
@@ -641,4 +678,4 @@ violation passes only when justified in *Complexity Tracking* and accepted by th
 day-to-day working rules — commands, code conventions, the PR process — are in
 [`AGENTS.md`](../../AGENTS.md), which is subordinate to this document.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-27
+**Version**: 3.0.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-28

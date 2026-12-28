@@ -22,7 +22,7 @@
 
 👁️ It is awake to who is alive. Neighbours keep a heartbeat between them; a neighbour gone silent is dialed again before it is suspected, a suspicion is signed and can be answered by the member it names, and only a suspicion nobody answers becomes a death. A member that stops says goodbye.
 
-🔒 Only members are heard. Every link is admitted by the network layer underneath, and every message is signed by the member who wrote it and checked — the signature, and whether its author belongs to the group — before anyone acts on it or passes it on. Nothing is relayed first and checked later. Even the beacon is encrypted: an outsider on your network learns nothing about your group from it.
+🔒 Only members are heard. Every link is admitted by the network layer underneath, and every message is signed by the member who wrote it and checked — the signature, whether its author belongs to the group, and your application's own check of the message — before anyone acts on it or passes it on. Nothing is relayed first and checked later; once it's checked, your application keeps it while egregora spreads it. Even the beacon is encrypted: an outsider on your network learns nothing about your group from it.
 
 🔌 It runs on any network layer that authenticates and encrypts its links. [cygnus](https://github.com/vonmusl/cygnus), my peer-to-peer VPN, is the default; anything else that can say who is on the other end of a link and keep it secret can carry egregora through an adapter. [merkv](https://github.com/vonmusl/merkv), the replicated key-value store, runs on top of it. Together they're one family: **cygnus is the chain that admits you, egregora is the group it admits you into, and merkv is that group's memory.**
 
@@ -113,9 +113,9 @@
 |---|---|
 | **0.1** | The core and the contract: the typed protocol, link events, a simulated network in memory, cygnus's adapter, and the neighbours with their reserve |
 | **0.2** | Said once: a tree per origin, each message applied once, checked before it's relayed, repair driven by events |
-| **0.3** | Awake: heartbeats, suspicion and refutation, goodbye, and the watch frozen when the network is gone |
-| **0.4** | Found: the sealed beacon, seed addresses and dialing the members already known |
-| **0.5** | Commands before cargo: the four delivery classes, bounded queues, and ordering over a single stream |
+| **0.3** | Checked and streamed: your application checks every message before it spreads, then keeps it while egregora spreads it; each body on a stream of its own, the four delivery classes, budgets instead of a size cap, and datagrams for what may be lost |
+| **0.4** | Awake: heartbeats, suspicion and refutation, goodbye, and the watch frozen when the network is gone |
+| **0.5** | Found: the sealed beacon, seed addresses and dialing the members already known |
 | **0.6** | The cheaper path and the split group: trees that prefer the cheaper link, and a group cut in two that finds itself again |
 | **1.0** | All of it, with merkv replicating over it |
 
@@ -123,7 +123,7 @@
 
 ## 🚧 Status
 
-> 🚧 **0.2 is built: said once.** On top of 0.1's links and views — the contract and its typed protocol, the hello and the bounds of every link, one host in many groups, the neighbours with their reserve, the driver on tokio, a simulated network that runs a thousand members for ten minutes in seconds, and cygnus's adapter —, a member now publishes once and every member applies the message once: signed by its origin, checked against the window, the signature and your judge before anyone acts on it or passes it on, carried on a tree per origin, asked for when the tree fails it, and lost only when nobody left can give it. A link that fills keeps what waits, bounded, instead of closing. All specified, implemented and tested — in a thousand simulated members, under churn and with a forger among them. Staying awake to who is alive is 0.3. Running egregora without the standard library, down to a microcontroller, is where it's headed: every module is written for it (constitution, Principle XVII), and turning `std` off comes later.
+> 🚧 **0.2 is built: said once.** On top of 0.1's links and views — the contract and its typed protocol, the hello and the bounds of every link, one host in many groups, the neighbours with their reserve, the driver on tokio, a simulated network that runs a thousand members for ten minutes in seconds, and cygnus's adapter —, a member now publishes once and every member applies the message once: signed by its origin, checked against the window, the signature and your judge before anyone acts on it or passes it on, carried on a tree per origin, asked for when the tree fails it, and lost only when nobody left can give it. A link that fills keeps what waits, bounded, instead of closing. All specified, implemented and tested — in a thousand simulated members, under churn and with a forger among them. Checking every message with your application, and a stream for every body, is 0.3; staying awake to who is alive, 0.4. Running egregora without the standard library, down to a microcontroller, is where it's headed: every module is written for it (constitution, Principle XVII), and turning `std` off comes later.
 
 ---
 

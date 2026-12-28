@@ -70,7 +70,8 @@
 
 | ID | Document | Edition | Governs here | Access | File |
 |---|---|---|---|---|---|
-| `RFC-9000` | RFC 9000 — *QUIC: A UDP-Based Multiplexed and Secure Transport* | 2021 | The model of a link egregora uses best: independent streams with their own priorities | free (IETF) | `RFC-9000.txt` |
+| `RFC-9000` | RFC 9000 — *QUIC: A UDP-Based Multiplexed and Secure Transport* | 2021 | The model of a link egregora uses best: independent streams with their own priorities (§2), a stream the receiver stops reading (§3.5), and flow control the receiver drives (§4) | free (IETF) | `RFC-9000.txt` |
+| `RFC-9221` | RFC 9221 — *An Unreliable Datagram Extension to QUIC* | 2022 | Datagrams a link may give: delivered whole or not at all, no larger than the path carries now, for what egregora may lose | free (IETF) | `RFC-9221.txt` |
 | `RFC-9002` | RFC 9002 — *QUIC Loss Detection and Congestion Control* | 2021 | The smoothed round-trip time a network layer may hand egregora for its timers and its choice of paths | free (IETF) | `RFC-9002.txt` |
 | `LIT-IROH` | n0 — *iroh*: QUIC endpoints dialed by public key, with relays and hole punching | 1.7.0, read on 2026-12-26 | The transport under cygnus, egregora's default network layer; how it classes a path — an IP path or a relay — and chooses among them | free (online: docs.rs/iroh, github.com/n0-computer/iroh) | — |
 | `LIT-MEMBERLIST` | HashiCorp — *memberlist*: a SWIM-based membership library and its `Transport` interface | read on 2026-12-16 | Precedent for a membership protocol written against a network interface rather than a network: packets, streams and dialing, with QUIC, TLS and HTTP/2 transports written by others | free (online: pkg.go.dev/github.com/hashicorp/memberlist) | — |
