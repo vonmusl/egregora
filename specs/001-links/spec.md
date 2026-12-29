@@ -27,8 +27,8 @@ bounds; the simulated network; cygnus's adapter; several groups on one host; the
 
 **Out of scope**: whom a member keeps links with (`specs/002-views`); whether a peer may link at all,
 which is the network layer's admission; carrying a message to every member (`specs/003-messages`); how
-what a link carries waits and travels — the delivery classes, a stream per body, the budgets, datagrams
-— (`specs/004-delivery`); watching who is alive and finding members, which later domains specify.
+what a link carries waits and travels — the delivery classes, what is pushed and what asked for, the
+budgets, datagrams — (`specs/004-delivery`); watching who is alive and finding members, which later domains specify.
 
 ## Normative References
 
@@ -196,7 +196,7 @@ see each link close, naming the cause, and the other links unaffected.
   - **Standard**: [RFC-9000] §2 · [RFC-9002] §5 (clause not verified)
   - **Code**: `crates/egregora/src/core/links.rs` · `crates/egregora/src/views.rs` · `crates/egregora/src/sim/mod.rs`
   - **Test**: `crates/egregora/tests/groups.rs` · `crates/egregora/src/views/tests.rs`
-- **FR-004** `[pending]` — The system MUST reach a network layer only through an adapter interface it declares, by which an adapter declares its capabilities, dials an address, closes a link, sends a message on a link, and reports a link opened — with its peer's key and address —, a message received, a link closed — with its reason —, and, when it declares them, a round-trip time, a class of path and the state of the host's interfaces; and, when it declares them, by which it opens a stream for a body at a priority, stops a stream it receives, reports a body's stream opened, its bytes as they come and its end, sends a datagram, reports one received, and says the largest datagram a link's path carries at that moment.
+- **FR-004** `[pending]` — The system MUST reach a network layer only through an adapter interface it declares, by which an adapter declares its capabilities, dials an address, closes a link, sends a message on a link, and reports a link opened — with its peer's key and address —, a message received, a link closed — with its reason —, and, when it declares them, a round-trip time, a class of path and the state of the host's interfaces; and, when it declares them, by which it opens a stream at a priority and writes to it as its bytes are ready, stops a stream it receives, reports a stream opened, its bytes as they come and its end, sends datagrams — several at once —, reports those received, and says the largest datagram a link's path carries at that moment.
   - **Standard**: [LIT-MEMBERLIST] (clause not verified)
   - **Code**: `crates/egregora/src/contract.rs` · `crates/egregora/src/runtime.rs`
   - **Test**: `crates/egregora/src/runtime/tests.rs`
@@ -212,7 +212,7 @@ see each link close, naming the cause, and the other links unaffected.
   - **Standard**: —
   - **Code**: `crates/egregora/src/core/links.rs`
   - **Test**: `crates/egregora/src/core/links/tests.rs`
-- **FR-008** `[implemented]` — The system MUST send, as the first message each way on every link, a hello that names the group's 32-byte identifier and the protocol versions the member speaks; use the highest version both speak; and close a link whose hello names another group, shares no version, or does not arrive within the hello's deadline — the one timer of this domain, for a peer that never speaks gives no event —, naming the cause.
+- **FR-008** `[pending]` — The system MUST send, as the first message each way on every link, a hello that names the group's 32-byte identifier, the protocol versions the member speaks and the body bound it declared for the group (`specs/003-messages` FR-020); use the highest version both speak; and close a link whose hello names another group, shares no version, or does not arrive within the hello's deadline — the one timer of this domain, for a peer that never speaks gives no event —, naming the cause.
   - **Standard**: —
   - **Code**: `crates/egregora/src/core/links.rs` · `crates/egregora/src/core/router.rs`
   - **Test**: `crates/egregora/src/core/links/tests.rs`
@@ -228,7 +228,7 @@ see each link close, naming the cause, and the other links unaffected.
   - **Standard**: —
   - **Code**: `crates/egregora/src/sim/mod.rs`
   - **Test**: `crates/egregora/src/sim/tests.rs` · `crates/egregora/tests/groups.rs`
-- **FR-012** `[pending]` — The system MUST offer cygnus's adapter: links on cygnus connections, each admitted by cygnus, under the protocol name the application gives — cygnus's members' protocol when it gives none —, naming the peer by the key cygnus proved; addresses that are cygnus's means of dialing a key; the round-trip time and the class of path cygnus gives; each body on a cygnus stream of its own, at its priority, cut into pieces no larger than the endpoint's message ceiling, and stopped as the core asks; cygnus's flow control; datagrams sized by the largest cygnus's connection carries at that moment; and what waits to be sent on a link's stream bounded by the table *Limits*, a send past the bound refused.
+- **FR-012** `[pending]` — The system MUST offer cygnus's adapter: links on cygnus connections, each admitted by cygnus, under the protocol name the application gives — cygnus's members' protocol when it gives none —, naming the peer by the key cygnus proved; addresses that are cygnus's means of dialing a key; the round-trip time and the class of path cygnus gives; each stream on a cygnus stream of its own, at its priority, written and read as its bytes come, and stopped as the core asks; cygnus's flow control; datagrams sent and read several at once, sized by the largest cygnus's connection carries at that moment, a full buffer making the sender wait instead of dropping one; and what waits to be sent on a link's stream bounded by the table *Limits*, a send past the bound refused.
   - **Standard**: [LIT-CYGNUS] · [LIT-IROH] (clause not verified)
   - **Code**: `crates/egregora/src/cygnus/mod.rs` · `crates/egregora/src/cygnus/address.rs`
   - **Test**: `crates/egregora/src/cygnus/tests.rs` · `crates/egregora/src/cygnus/address.rs`
@@ -240,7 +240,7 @@ see each link close, naming the cause, and the other links unaffected.
   - **Standard**: [NIST-800-53] SI-11 (clause not verified)
   - **Code**: `crates/egregora/src/contract.rs` · `crates/egregora/src/core/mod.rs` · `crates/egregora/src/wire.rs`
   - **Test**: `crates/egregora/src/core/links/tests.rs` · `crates/egregora/src/views/tests.rs`
-- **FR-015** `[pending]` — The system MUST number every message a member sends on a link's stream after the hello — a body's stream and datagrams being numbered as `specs/004-delivery` says — with its hop pair — the member's incarnation, and a count that is one for the whole host, starts at 1 at each start and grows by one with every message —, and close the link, naming the protocol broken, when a message's pair has a zero, an incarnation lower than the greatest the receiver saw from that member on any link, or a count not greater than the last at the same incarnation on that link; remembering the greatest incarnation of at most the members of the table *Limits* ([RFC-4303] §3.4.3).
+- **FR-015** `[pending]` — The system MUST number every message a member sends on a link's stream after the hello — the streams that answer requests and the datagrams carrying none, for a repeat of either changes nothing (`specs/003-messages` FR-006) — with its hop pair — the member's incarnation, and a count that is one for the whole host, starts at 1 at each start and grows by one with every message —, and close the link, naming the protocol broken, when a message's pair has a zero, an incarnation lower than the greatest the receiver saw from that member on any link, or a count not greater than the last at the same incarnation on that link; remembering the greatest incarnation of at most the members of the table *Limits* ([RFC-4303] §3.4.3).
   - **Standard**: [RFC-4303] §3.4.3 (clause not verified)
   - **Code**: `crates/egregora/src/core/links.rs` · `crates/egregora/src/core/router.rs` · `crates/egregora/src/wire.rs`
   - **Test**: `crates/egregora/src/core/tests.rs` · `crates/egregora/src/wire/tests.rs`
@@ -258,9 +258,9 @@ see each link close, naming the cause, and the other links unaffected.
 | Whole messages, delivered reliably and in order, both ways | yes | — |
 | An event when a link opens, and when it closes with its reason | yes | — |
 | Dialing an address the adapter wrote | yes | — |
-| Independent streams, each with its priority, which the receiving end can stop reading | no | sends every message on one stream, in the order of `specs/004-delivery`; reads a copy already held and throws it away |
-| Flow control the receiving end drives | no | closes a link whose peer sends more than the budgets of `specs/004-delivery` hold |
-| Unreliable datagrams, with the largest the path carries at that moment | no | sends what a later message repairs reliably, on the link's stream |
+| Independent streams, each opened at its priority and read as its bytes come, which the receiving end can stop | no | sends every message on one stream, in the order of `specs/004-delivery`, an asked body after its message's signed fields |
+| Flow control the receiving end drives | no | closes a link whose peer sends a body it was not asked for, or more than the body's name said (`specs/004-delivery` FR-010) |
+| Unreliable datagrams, with the largest the path carries at that moment | no | pushes messages, and sends prunes and loss-tolerant messages, on the link's stream (`specs/004-delivery` FR-009) |
 | Saying when a link that refused a message for being full can take more | no — yes for a layer that refuses for it | — |
 | A smoothed round-trip time per link | no | measures one from its own messages |
 | The class of a path — direct or relayed | no | gives every path the same cost |

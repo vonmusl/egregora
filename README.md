@@ -113,7 +113,7 @@
 |---|---|
 | **0.1** | The core and the contract: the typed protocol, link events, a simulated network in memory, cygnus's adapter, and the neighbours with their reserve |
 | **0.2** | Said once: a tree per origin, each message applied once, checked before it's relayed, repair driven by events |
-| **0.3** | Checked and streamed: your application checks every message before it spreads, then keeps it while egregora spreads it; each body on a stream of its own, the four delivery classes, budgets instead of a size cap, and datagrams for what may be lost |
+| **0.3** | Checked and streamed: your application checks every message before it spreads, then keeps it while egregora spreads it; small messages pushed as datagrams, larger bodies asked for and read on a stream of their own, names and requests on the link's own stream, the four delivery classes, budgets instead of a size cap, and loss-tolerant messages |
 | **0.4** | Awake: heartbeats, suspicion and refutation, goodbye, and the watch frozen when the network is gone |
 | **0.5** | Found: the sealed beacon, seed addresses and dialing the members already known |
 | **0.6** | The cheaper path and the split group: trees that prefer the cheaper link, and a group cut in two that finds itself again |

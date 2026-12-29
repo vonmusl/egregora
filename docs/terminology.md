@@ -83,7 +83,9 @@
 | **reserve** | The addresses a member keeps to replace a neighbour that fails |
 | **judge** | The application's answer to one question: is this key, with the credential its messages carry, a member of the group? Yes, no, or hold until it knows |
 | **check** | The application's own judgement of a message — its origin, the neighbour that brought it, its content name and its body —: take it, refuse it, or say it already holds it. No group runs without one |
-| **budget** | The bytes a member lets a link, or the whole host, hold while it takes messages in; a body is read only while its budget has room |
+| **budget** | The bytes a member lets a link, or the whole group, hold while it takes bodies in; a body is asked for only when its budget has room, and its length set aside until it is done |
+| **push** | Sending a whole message unasked to a neighbour on its origin's tree — as a datagram where the link gives them, and only when it fits one; a larger body is named, and asked for |
+| **loss-tolerant** | A message its sender marks so: it travels as a datagram, and a lost one is never named, asked for or sent again |
 | **credential** | Bytes the application gives with its key, which its judge reads — with cygnus, the member's signed record |
 | **content name** | Bytes a publisher gives a message, the same for the same content whoever publishes it, so the group carries that content once |
 | **hop pair** | The sender's incarnation and a count that only grows, carried by every message on a link |

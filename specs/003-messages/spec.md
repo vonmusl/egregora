@@ -38,6 +38,7 @@ events this domain and `specs/002-views` give it.
 | `LIT-PLUMTREE` | The tree of each origin: bodies pushed eagerly, names announced lazily, pruning, grafting, repair |
 | `RFC-8032` | Ed25519: the signature of every message and its strict check |
 | `RFC-4303` | The window of what an origin sent, by which each message is applied once |
+| `RFC-9221` | A loss-tolerant message, pushed as a datagram and never resent |
 | `LIT-ANTI-ENTROPY` | Why one tree for a whole group is not enough, and why repair follows events |
 | `NIST-800-53` | Bounds on what a member can make another hold, error handling |
 
@@ -206,11 +207,11 @@ each message, see a message cross the group as fast as with one that keeps at on
 
 ### Functional Requirements
 
-- **FR-001** `[pending]` — The system MUST let the application publish a body to a group it joined: sign it (FR-002), name it by the member's key as its origin, the member's incarnation and the next sequence of that incarnation, counted from 1, carry it to every member the group's links reach (FR-007) in the delivery class the application gives (`specs/004-delivery` FR-001), and give the application its name; and refuse, naming why, a body over the group's body bound (FR-020), a group the member left, or a sequence that would pass its largest value.
+- **FR-001** `[pending]` — The system MUST let the application publish a body to a group it joined: sign it (FR-002), name it by the member's key as its origin, the member's incarnation and the next sequence of that incarnation, counted from 1, carry it to every member the group's links reach (FR-007) in the delivery class the application gives (`specs/004-delivery` FR-001), loss-tolerant when the application marks it so (FR-021), and give the application its name; and refuse, naming why, a body over the group's body bound (FR-020), a group the member left, or a sequence that would pass its largest value.
   - **Standard**: [LIT-PLUMTREE] (clause not verified)
   - **Code**: `crates/egregora/src/messages/mod.rs` · `crates/egregora/src/runtime.rs`
   - **Test**: `crates/egregora/src/messages/tests.rs` · `crates/egregora/src/runtime/tests.rs` · `crates/egregora/tests/groups.rs` · `crates/egregora/src/core/tests.rs`
-- **FR-002** `[pending]` — The system MUST sign every message a member publishes in Ed25519 without prehash ([RFC-8032] §5.1.6), under a context of its own that never travels — a signature made for a message never passes for anything else egregora signs —, over one canonical encoding of the group's identifier, the origin's key, the incarnation, the sequence, the content name when one is given, the delivery class and its slot (`specs/004-delivery` FR-001) and the body; with the key a signer the application hands in holds, which signs with Ed25519 alone.
+- **FR-002** `[pending]` — The system MUST sign every message a member publishes in Ed25519 without prehash ([RFC-8032] §5.1.6), under a context of its own that never travels — a signature made for a message never passes for anything else egregora signs —, over one canonical encoding of the group's identifier, the origin's key, the incarnation, the sequence, the content name when one is given, the delivery class and its slot (`specs/004-delivery` FR-001), whether it is loss-tolerant (FR-021) and the body; with the key a signer the application hands in holds, which signs with Ed25519 alone.
   - **Standard**: [RFC-8032] §5.1.6 (clause not verified)
   - **Code**: `crates/egregora/src/messages/signed.rs` · `crates/egregora/src/wire.rs` · `crates/egregora/src/messages/mod.rs`
   - **Test**: `crates/egregora/src/messages/signed.rs` · `crates/egregora/src/wire/tests.rs` · `crates/egregora/src/runtime/tests.rs`
@@ -230,11 +231,11 @@ each message, see a message cross the group as fast as with one that keeps at on
   - **Standard**: [RFC-4303] §3.4.3 (clause not verified)
   - **Code**: `crates/egregora/src/messages/window.rs` · `crates/egregora/src/messages/mod.rs`
   - **Test**: `crates/egregora/src/messages/window/tests.rs` · `crates/egregora/src/messages/tests.rs`
-- **FR-007** `[pending]` — The system MUST carry a message's body along a tree of its origin and only its name elsewhere ([LIT-PLUMTREE]): start an origin's tree with every neighbour eager; make a neighbour that joins eager in every origin's tree; pass an applied body on to the eager neighbours and its name to the others, never to the neighbour it came from nor to one known to hold it; and, when a body arrives again — or the header of one already held or being taken in (`specs/004-delivery` FR-005) —, have the link it came on stop pushing that origin's bodies — that origin alone, every other origin's tree unchanged.
+- **FR-007** `[pending]` — The system MUST carry a message's body along a tree of its origin and only its name elsewhere ([LIT-PLUMTREE]): start an origin's tree with every neighbour eager; make a neighbour that joins eager in every origin's tree; pass an applied message on to the eager neighbours (FR-008) and its name to the others, and to an eager neighbour it pushed it to as a datagram (`specs/004-delivery` FR-004), never to the neighbour it came from nor to one known to hold it; and, when a message comes pushed again, or pushed while it is being taken in (`specs/004-delivery` FR-005), have the link it came on stop pushing that origin's messages — that origin alone, every other origin's tree unchanged.
   - **Standard**: [LIT-PLUMTREE] (clause not verified)
   - **Code**: `crates/egregora/src/messages/tree.rs`
   - **Test**: `crates/egregora/src/messages/tree/tests.rs` · `crates/egregora/src/messages/tests.rs` · `crates/egregora/tests/groups.rs`
-- **FR-008** `[implemented]` — The system MUST send a body eagerly on a link only when it is smaller than the bound *Limits* gives the link's class of path, and its name otherwise, taking as direct a link whose class the network layer does not give.
+- **FR-008** `[pending]` — The system MUST push a message on a link only when its body is smaller than the bound *Limits* gives the link's class of path and, over a link that gives datagrams, the whole message fits the largest datagram the path carries at that moment (`specs/004-delivery` FR-005); and send its name otherwise — to an eager neighbour, as one to ask for at once —; taking as direct a link whose class the network layer does not give.
   - **Standard**: [LIT-PLUMTREE] (clause not verified)
   - **Code**: `crates/egregora/src/messages/tree.rs`
   - **Test**: `crates/egregora/src/messages/tree/tests.rs`
@@ -246,7 +247,7 @@ each message, see a message cross the group as fast as with one that keeps at on
   - **Standard**: —
   - **Code**: `crates/egregora/src/messages/mod.rs` · `crates/egregora/src/messages/tree.rs`
   - **Test**: `crates/egregora/src/messages/tree/tests.rs` · `crates/egregora/src/messages/tests.rs` · `crates/egregora/tests/groups.rs`
-- **FR-011** `[implemented]` — The system MUST ask for a body it was told of and did not get: at once when no eager neighbour can still push it — the announcer is the origin's parent in the tree, the parent's link ended, or no other eager neighbour's link is up — and when the link a wait depends on ends; otherwise when the safety deadline of *Limits*, drawn from the announcer's round-trip time, runs out. It asks first the announcer whose link costs least — a link not known to be down, then the class of path, then the round-trip time —, then each other announcer at each later deadline, each at most once each time it names the body — one asked less often first —; keeps at most the requests of *Limits* in flight to one neighbour, a wait whose announcers have no room left waiting, with no deadline, until a request to one of them ends or a new announcer names the body, then asked at once; makes the neighbour asked the origin's one trial in the tree, confirmed only by the body it sends; and, when no announcer is left, tells the application the message is lost. A member asked for a body it no longer keeps says so at once, and the asker moves on to the next announcer.
+- **FR-011** `[pending]` — The system MUST ask for a body it was told of and did not get, once its budgets have room for it (`specs/004-delivery` FR-006): at once when the name says to ask for it at once, when no eager neighbour can still push it — the parent's link ended, or no other eager neighbour's link is up — and when the link a wait depends on ends; otherwise — a name that follows a message pushed as a datagram among them — when the safety deadline of *Limits*, drawn from the announcer's round-trip time, runs out. It asks first the announcer whose link costs least — a link not known to be down, then the class of path, then the round-trip time —, then each other announcer at each later deadline, each at most once each time it names the body — one asked less often first —; keeps at most the requests of *Limits* in flight to one neighbour, a wait whose announcers have no room left waiting, with no deadline, until a request to one of them ends or a new announcer names the body, then asked at once; makes the neighbour asked the origin's one trial in the tree, confirmed only by the body it sends; and, when no announcer is left, tells the application the message is lost. A member asked for a body it no longer keeps says so at once, and the asker moves on to the next announcer.
   - **Standard**: [LIT-PLUMTREE] (clause not verified)
   - **Code**: `crates/egregora/src/messages/tree.rs`
   - **Test**: `crates/egregora/src/messages/tree/tests.rs` · `crates/egregora/src/messages/tests.rs` · `crates/egregora/tests/groups.rs` · `crates/egregora/src/cygnus/tests.rs`
@@ -258,7 +259,7 @@ each message, see a message cross the group as fast as with one that keeps at on
   - **Standard**: [LIT-PLUMTREE] (clause not verified)
   - **Code**: `crates/egregora/src/messages/tree.rs`
   - **Test**: `crates/egregora/src/messages/tree/tests.rs`
-- **FR-014** `[pending]` — The system MUST let the application send a body to one neighbour of a group, on their link alone and never passed on, the neighbour's application hearing it with the sender's key as the link proved it; let the application mark such a body as one a later message repairs, which then goes as a datagram when it fits (`specs/004-delivery` FR-009); and refuse, naming why, a body over the group's body bound (FR-020), a member that is not a neighbour, or a link that closed.
+- **FR-014** `[pending]` — The system MUST let the application send a body to one neighbour of a group, on their link alone and never passed on, the neighbour's application hearing it with the sender's key as the link proved it; let the application mark such a body as loss-tolerant, which then goes as a datagram when it fits and is never repaired (`specs/004-delivery` FR-009); and refuse, naming why, a body over the group's body bound (FR-020), a member that is not a neighbour, or a link that closed.
   - **Standard**: —
   - **Code**: `crates/egregora/src/messages/mod.rs` · `crates/egregora/src/runtime.rs`
   - **Test**: `crates/egregora/src/messages/tests.rs` · `crates/egregora/tests/groups.rs` · `crates/egregora/src/core/tests.rs`
@@ -282,8 +283,12 @@ each message, see a message cross the group as fast as with one that keeps at on
   - **Standard**: —
   - **Code**: —
   - **Test**: —
-- **FR-020** `[pending]` — The system MUST take, when the application joins a group, the bound of a body it declares for that group — required, with no default, from 1 byte to 4 GiB less one —; refuse the join, naming the option, without one, or with budgets (`specs/004-delivery` FR-012) or bytes of bodies kept to answer below it, unless no bodies are kept; refuse, naming why, to publish or send a body over it; and stop a body over it at its header (`specs/004-delivery` FR-006).
+- **FR-020** `[pending]` — The system MUST take, when the application joins a group, the bound of a body it declares for that group — required, with no default, from 1 byte to 4 GiB less one —; refuse the join, naming the option, without one, or with budgets (`specs/004-delivery` FR-012) or bytes of bodies kept to answer below it, unless no bodies are kept; refuse, naming why, to publish or send a body over it; and never ask for a body over it (`specs/004-delivery` FR-006), dropping and counting one pushed.
   - **Standard**: [NIST-800-53] SC-5 (clause not verified)
+  - **Code**: —
+  - **Test**: —
+- **FR-021** `[pending]` — The system MUST let the application mark a message it publishes as loss-tolerant, and carry such a message by pushing alone: along its origin's tree, as a datagram where the link gives them (`specs/004-delivery` FR-009), never named, asked for or kept to answer; checked, applied once and handed to the application like any other (FR-006, FR-019); and its loss told by no request, only counted where it is seen.
+  - **Standard**: [RFC-9221] §5 (clause not verified)
   - **Code**: —
   - **Test**: —
 

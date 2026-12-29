@@ -138,14 +138,15 @@ every protocol of egregora is proven on it.
   delivery of whole messages, both ways; events when it opens and when it closes, with the reason; and
   dialing an address the adapter understands.
 - **What a link may give, and what egregora does without it:**
-  - independent streams, each with its own priority, which the receiving end can stop reading
-    ([RFC-9000]) — with them, every body travels on a stream of its own, and a copy a member already
-    holds is stopped after its header; without them, bodies go on the link's one stream after
-    egregora's own messages, and a copy already held is read and thrown away;
-  - flow control the receiving end drives ([RFC-9000]) — with it, a member that stops reading makes
-    the sender wait; without it, a link that sends more than the receiver's budget holds is closed;
-  - unreliable datagrams, with the largest the path carries now ([RFC-9221]) — with them, what may be
-    lost travels as a datagram when it fits; without them, on the link's stream;
+  - independent streams, each opened at its own priority and read as its bytes come, which the
+    receiving end can stop ([RFC-9000]) — with them, a body a member asks for comes on a stream of its
+    own, stopped once it is no longer needed; without them, it comes on the link's one stream after
+    egregora's own messages;
+  - flow control the receiving end drives ([RFC-9000]) — with it, a member that reads slower makes the
+    sender wait; without it, a link that sends a body it was not asked for is closed;
+  - unreliable datagrams, with the largest the path carries now ([RFC-9221]) — with them, a message
+    that fits one is pushed as one, and prunes and loss-tolerant messages travel as datagrams; without
+    them, all of it goes on the link's stream;
   - a smoothed round-trip time ([RFC-9002]) — without it, egregora measures one from its own messages;
   - the class of the path, direct or relayed — without it, every path costs the same;
   - and the state of the machine's network interfaces — without it, egregora does not freeze its
@@ -210,11 +211,11 @@ A message published once **reaches every member the group can reach, crossing ea
 - **A tree per origin.** A message's body travels eagerly along a tree; every other link hears only
   its name, and asks for the body when the tree fails it ([LIT-PLUMTREE]). Each member that originates
   messages has its own tree, so a tree follows the shape of the group around its own source.
-- **Small bodies go, large ones are announced.** A body under a bound travels on the tree; a larger
-  one is only announced, and pulled by whoever needs it.
-- **A body crosses a link once, even when two push it.** A copy that comes while a member already holds
-  the body, or is already taking it in from another link, is stopped after its header, where the link
-  can stop it.
+- **Small messages are pushed, large bodies asked for.** A message that fits one datagram, and the
+  bound of its path, travels on the tree; a larger body is only named, and asked for by whoever needs
+  it, from one neighbour at a time.
+- **A body crosses a link once.** A large body comes only to the member that asked for it, from the one
+  neighbour it asked; a small message pushed again prunes the link it came on from its origin's tree.
 - **Each message is applied once.** A message is named by its origin, the origin's incarnation and a
   sequence; a member keeps, per origin, the latest incarnation and a window of the sequences it has
   applied, and applies nothing twice, however many paths bring it.
@@ -292,22 +293,32 @@ members are found (T3, T7); and a sealed beacon lets no outsider read the room (
 Everything egregora carries has a **delivery class**, and the class decides how it waits.
 
 - **Four classes:** commands, which go first and are never dropped; the latest value of something,
-  which replaces an older one still waiting; events, delivered in order and never dropped; and
-  payload, which yields to the rest.
+  which replaces an older one still waiting; events, sent in the order they were given and never
+  dropped; and payload, which yields to the rest.
 - **One queue per neighbour and class**, each with a bound in messages and in bytes. A full queue of a
-  class that promises delivery makes the sender wait; only a superseded latest value is ever dropped.
-- **Over a link with independent streams**, egregora's own messages — the hello, the views, names and
-  requests — keep the link's stream, at the highest priority, and each body travels on a stream of its
-  own, at its class's priority: a large body never holds up a command, nor another body. Over a link
-  with one stream, egregora orders them itself.
-- **What may be lost travels as a datagram.** A message its sender marks as one a later message
-  repairs — an application's summary to one neighbour, egregora's own prunes and probes — goes as a
-  datagram when the link gives them and it fits what the path carries now; everything else, and all of
-  it on a link without datagrams, goes reliably.
+  class that promises delivery makes the sender wait; only a superseded latest value, or a
+  loss-tolerant message a link cannot carry, is ever dropped.
+- **Each kind of traffic on the primitive that fits it** ([RFC-9308]):
+  - egregora's own messages — the hello, the views, names and requests — keep the link's own stream,
+    reliable and in order, at the highest priority, many to a write: the repair of the tree never
+    loses a word;
+  - a message that fits one datagram is pushed as one, several to a datagram, at its class's
+    priority; one the network loses is asked for by its name, which follows it on the link's stream;
+  - a larger body is never pushed: it is asked for, and comes on a stream of its own at its class's
+    priority, read as it comes into room set aside for it — a large body never holds up a command nor
+    another body, and no stream is ever left unread;
+  - prunes, probes, and what the application marks loss-tolerant travel as datagrams, and are never
+    repaired.
+- **Over a link with one stream**, egregora orders all of it itself, by the same classes.
 
 **Why:** on a slow link, a command stuck behind a large payload arrives too late to matter; and a queue
-with no bound is a memory leak with a network attached. A message that a later one repairs anyway
-need not wait for a retransmission, nor hold up what comes after it.
+with no bound is a memory leak with a network attached. A network layer like QUIC gives three ways to
+carry a message, and each fits one kind of traffic: what must arrive, and in order, belongs on one
+stream, written in batches, for a stream per small message doubles the packets; what is large and
+independent belongs on a stream of its own, which the network layer cuts, resends and paces, and which
+its receiver can stop; and what fits one packet and is repaired anyway — by a later message, or by its
+name — belongs in a datagram, which no loss of another holds up, which no retransmission delays, and
+which costs no stream ([RFC-9221], [RFC-9308]).
 
 **From the philosophy** — T6; G1, G5: small machines on weak links need their urgent messages through
 first, and bounded memory while they wait (T6, G1, G5).
@@ -321,9 +332,11 @@ bytes per queue, the beacons heard per sender and per second, the members a susp
   — so many names, a credential of so many bytes —, and a body by the bound the application declares
   when it joins a group, for the messages it carries there.
 - **What a member holds while it receives is bounded by budgets**, in bytes, per link and per group: a
-  member takes in a body only while its budget has room, so a network layer with flow control makes
-  the sender wait instead of the member holding more ([RFC-9000]); a body larger than the whole budget
-  is refused at its header, before a byte of it is read.
+  member asks for a body only when its budget has room, sets its length aside, and reads it as it
+  comes, so a network layer with flow control makes the sender wait instead of the member holding more
+  ([RFC-9000]); a body larger than the whole budget is never asked for. A datagram is held only by the
+  network layer's own bounded buffer, which drops what overflows it; a message dropped so is asked for
+  by its name.
 - **Each bound and each budget is written down with its default**, tuned both ways (Principle XVII),
   and the design never assumes a server's memory or a constant link ([RFC-7228], [ETSI-303-645],
   [NIST-800-53] SC-5).
@@ -331,7 +344,8 @@ bytes per queue, the beacons heard per sender and per second, the members a susp
 **Why:** an overlay that runs on small boards meets exhaustion first; an unbounded input is a denial of
 service waiting for its sender. A cap on every message is the wrong bound: it limits what the
 application may say, and a peer still fills memory with many messages under it. What has to be bounded
-is the memory, and a transport with flow control already makes the sender wait.
+is the memory, and a transport with flow control already makes the sender wait, as long as no stream
+is ever left unread ([RFC-9308]).
 
 **From the philosophy** — T6, T8; G5, G7: small machines count (T6, G5), and an honest library says
 where its limits are (T8, G7).
