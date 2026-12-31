@@ -1,5 +1,9 @@
 # egregora
 
+[![Crates.io](https://img.shields.io/crates/v/egregora.svg)](https://crates.io/crates/egregora)
+[![Docs.rs](https://docs.rs/egregora/badge.svg)](https://docs.rs/egregora)
+[![dependency status](https://deps.rs/repo/github/vonmusl/egregora/status.svg)](https://deps.rs/repo/github/vonmusl/egregora)
+
 **The network a group of machines makes among themselves — found without a server, heard only by its members, and awake to who is alive.**
 
 ## 📚 Contents
